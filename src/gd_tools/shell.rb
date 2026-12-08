@@ -114,8 +114,12 @@ module GD
           made.each { |rf| rf.reverse! if rf.valid? && rf.normal.dot(nrm) < 0 }
         end
 
-        # Açılan yüzleri kaldır (kenarları dudak yüzlerinde kalır)
+        # Açılan yüzleri kaldır (kenarları dudak yüzlerinde kalır); iki açık
+        # yüzün ortak kenarı gibi boşta kalan çizgileri de sil
+        open_edges = open_faces.flat_map(&:edges).uniq
         ents.erase_entities(open_faces.select(&:valid?)) unless open_faces.empty?
+        loose = open_edges.select { |e| e.valid? && e.faces.empty? }
+        ents.erase_entities(loose) unless loose.empty?
 
         # Yönler: içeri kabukta yeni yüzler boşluğa bakar (orijinalin tersi);
         # dışarı kabukta yeni yüzler dışa, orijinaller boşluğa bakar.
