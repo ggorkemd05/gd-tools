@@ -144,6 +144,101 @@ module GD
       # --------------------------------------------------------------
       # Kesici / dolgu katısı
       # --------------------------------------------------------------
+      # Seçili ve yuvarlatılacak 3 dışbükey kenarın buluştuğu köşeler.
+      # Her biri için küre merkezi ve köşe kutusu (dünya koordinatında).
+      def self.corner_jobs(pairs, opts, wtr)
+        by_v = Hash.new { |h, k| h[k] = [] }
+        pairs.each do |e, j|
+          next unless j[:convex]
+          [e.start, e.end].each { |v| by_v[v] << e }
+        end
+        scale = Geom::Vector3d.new(1, 0, 0).transform(wtr).length.to_f
+        out = []
+        by_v.each do |v, es|
+          next unless es.length == 3
+          faces = es.flat_map(&:faces).uniq
+          next unless faces.length == 3
+          cr = M.corner(a(v.position), faces.map { |f| a(f.normal) }, opts[:size])
+          next unless cr
+          to_w = ->(q) { a(pt(q).transform(wtr)) }
+          nw = faces.map { |f| a(f.normal.transform(wtr).normalize) }
+          out << { c: to_w.call(cr[:c]), r: opts[:size] * scale, n: nw,
+                   box: M.corner_box(cr).map { |q| to_w.call(q) } }
+        end
+        out
+      end
+
+      # Dışbükey bir çokyüzlüyü (kutu, küre) yüzey yüzey kurar ve tüm
+      # yüzeyleri dışa çevirir.
+      def self.orient_out(g, center)
+        cpt = pt(center)
+        g.entities.grep(Sketchup::Face).each do |f|
+          f.reverse! if f.normal.dot(f.bounds.center - cpt) < 0
+        end
+      end
+
+      def self.build_box(ents, pts8, inv)
+        q = pts8.map { |v| pt(v).transform(inv) }
+        g = ents.add_group
+        ge = g.entities
+        # Köşe sırası: indeks = 4a + 2b + c  (a, b, c ∈ {0, 1})
+        [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]].each do |ix|
+          ge.add_face(ix.map { |i| q[i] })
+        end
+        c = pts8.transpose.map { |xs| xs.sum / 8.0 }
+        orient_out(g, a(pt(c).transform(inv)))
+        g.manifold? ? g : (g.erase! && nil)
+      end
+
+      # Küre dilimleri kenar silindirleriyle hizalı: kutup ekseni n3, 0°
+      # boylamı n1 yönünde. Dik köşede küre ile silindirler sınır
+      # düzlemlerinde aynı noktalardan geçer, arada şerit kalmaz.
+      def self.build_sphere(ents, c_w, r, segs, inv, ns = nil)
+        nlat = [segs * 2, 8].max
+        nlon = [segs * 4, 16].max
+        if ns
+          w = M.unit(ns[2])
+          u = M.unit(M.sub(ns[0], M.mul(w, M.dot(ns[0], w))))
+          v = M.cross(w, u)
+          v = M.mul(v, -1.0) if M.dot(v, ns[1]) < 0
+        else
+          u = [1.0, 0.0, 0.0]
+          v = [0.0, 1.0, 0.0]
+          w = [0.0, 0.0, 1.0]
+        end
+        sp = lambda do |th, ph|
+          d = M.add(M.add(M.mul(u, Math.sin(th) * Math.cos(ph)), M.mul(v, Math.sin(th) * Math.sin(ph))), M.mul(w, Math.cos(th)))
+          pt(M.add(c_w, M.mul(d, r))).transform(inv)
+        end
+        g = ents.add_group
+        ge = g.entities
+        rings = (1...nlat).map { |i| (0...nlon).map { |k| sp.call(Math::PI * i / nlat, 2 * Math::PI * k / nlon) } }
+        top = sp.call(0.0, 0.0)
+        bot = sp.call(Math::PI, 0.0)
+        nlon.times do |k|
+          k2 = (k + 1) % nlon
+          ge.add_face(top, rings[0][k], rings[0][k2])
+          ge.add_face(bot, rings[-1][k2], rings[-1][k])
+          (0...(rings.length - 1)).each do |i|
+            ge.add_face(rings[i][k], rings[i + 1][k], rings[i + 1][k2], rings[i][k2])
+          end
+        end
+        orient_out(g, a(pt(c_w).transform(inv)))
+        g.manifold? ? g : (g.erase! && nil)
+      end
+
+      # Köşe parçası: köşe kutusu eksi küre
+      def self.build_corner_cutter(ents, cj, segs, inv)
+        box = build_box(ents, cj[:box], inv)
+        return nil unless box
+        sph = build_sphere(ents, cj[:c], cj[:r], segs, inv, cj[:n])
+        unless sph
+          box.erase!
+          return nil
+        end
+        sph.subtract(box) # kutu - küre
+      end
+
       # Noktadan verilen yönde sınır kutusunun dışına çıkma mesafesi
       def self.box_exit(p, dir, bb)
         mn = bb.min
@@ -177,24 +272,29 @@ module GD
         nil
       end
 
-      def self.soften_round(res, jobs, ptr)
+      # Yuvarlatma yüzeylerindeki çizgileri yumuşat: silindir yüzeyleri
+      # (eksene r uzaklıkta) ve köşe küreleri (merkeze r uzaklıkta) üzerinde
+      # kalan, iki yüzeyi arasında 30°'den az kırılma olan çizgiler.
+      def self.soften_round(res, jobs, corners, ptr)
         tr = ptr * res.transformation
         ents = res.definition.entities
-        tol = [EPS * 2, 0.002].max
+        cos_lim = Math.cos(30.0 * Math::PI / 180.0)
+        on_round = lambda do |q|
+          jobs.any? do |j|
+            j[:center] && (M.dist_to_line(q, j[:center], j[:d]) - j[:r]).abs <= j[:r] * 0.03 + EPS * 2
+          end || corners.any? do |cj|
+            (M.len(M.sub(q, cj[:c])) - cj[:r]).abs <= cj[:r] * 0.03 + EPS * 2
+          end
+        end
         ents.grep(Sketchup::Edge).each do |e|
           next unless e.faces.length == 2
+          f1, f2 = e.faces
+          next if f1.normal.dot(f2.normal) < cos_lim
           p = a(e.start.position.transform(tr))
           q = a(e.end.position.transform(tr))
-          ed = M.unit(M.sub(q, p))
-          jobs.each do |j|
-            next unless j[:center]
-            next unless M.dot(ed, j[:d]).abs > 0.9999
-            next unless (M.dist_to_line(p, j[:center], j[:d]) - j[:r]).abs <= tol + j[:r] * 1e-3
-            next unless (M.dist_to_line(q, j[:center], j[:d]) - j[:r]).abs <= tol + j[:r] * 1e-3
-            e.soft = true
-            e.smooth = true
-            break
-          end
+          next unless on_round.call(p) && on_round.call(q)
+          e.soft = true
+          e.smooth = true
         end
       end
 
@@ -219,10 +319,17 @@ module GD
         wtr = model.edit_transform
         jobs = []
         skipped = Hash.new(0)
+        pairs = []
         edges.each do |e|
           job, why = edge_job(e, opts, wtr)
-          job ? jobs << job : skipped[why] += 1
+          if job
+            jobs << job
+            pairs << [e, job]
+          else
+            skipped[why] += 1
+          end
         end
+        corners = opts[:mode] == :fillet ? corner_jobs(pairs, opts, wtr) : []
         if jobs.empty?
           UI.messagebox("Hiçbir kenar işlenemedi:\n" + skipped.map { |k, v| "• #{v} kenar: #{k}" }.join("\n"))
           return
@@ -252,6 +359,8 @@ module GD
 
           done = 0
           failed = 0
+          done_c = 0
+          failed_c = 0
           jobs.sort_by { |j| j[:convex] ? 0 : 1 }.each_with_index do |j, i|
             Sketchup.status_text = "#{opts[:mode] == :chamfer ? 'Chamfer' : 'Fillet'}: #{i + 1}/#{jobs.length}"
             prism = build_prism(target.parent.entities, j[:prof], j[:d], j[:len], j[:convex] ? j[:ext] : [0.0, 0.0], inv)
@@ -268,17 +377,31 @@ module GD
               failed += 1
             end
           end
+          corners.each do |cj|
+            Sketchup.status_text = 'Fillet: köşeler...'
+            cutter = build_corner_cutter(target.parent.entities, cj, opts[:segs], inv)
+            res = cutter && cutter.subtract(target)
+            if res
+              target = res
+              done_c += 1
+            else
+              cutter.erase! if cutter && cutter.valid?
+              failed_c += 1
+            end
+          end
           target.name = name
           target.layer = layer
           target.material = mat if mat
-          soften_round(target, jobs, ptr) if opts[:mode] == :fillet
+          soften_round(target, jobs, corners, ptr) if opts[:mode] == :fillet
           model.commit_operation
           model.selection.clear
           model.selection.add(target) if target.valid?
 
           msg  = "#{done} kenar #{opts[:mode] == :chamfer ? 'pah kırıldı' : 'yuvarlatıldı'} " \
                  "(#{opts[:size].to_l}#{opts[:mode] == :fillet ? ", #{opts[:segs]} parça" : ''}).\n"
+          msg += "• #{done_c} köşe küresel olarak yuvarlatıldı\n" if done_c > 0
           msg += "• #{failed} kenarda katı işlem başarısız oldu\n" if failed > 0
+          msg += "• #{failed_c} köşede küresel yuvarlatma başarısız oldu\n" if failed_c > 0
           skipped.each { |k, v| msg += "• #{v} kenar atlandı: #{k}\n" }
           msg += "\nCtrl+Z ile geri alınır."
           UI.messagebox(msg)
