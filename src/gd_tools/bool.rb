@@ -147,7 +147,7 @@ module GD
         # Birleştir ve temizle
         res = ents.add_group([ga, gb])
         res.entities.grep(Sketchup::Group).each(&:explode)
-        cleanup(res.entities, fresh, loose)
+        cleanup(res.entities, fresh, loose, res.transformation)
         [res, stats]
       end
 
@@ -155,10 +155,9 @@ module GD
       #  - kesişim ya da silinen yüzlerden boşta kalan çizgiler
       #  - aynı düzlemde, aynı malzemedeki iki yüzü ayıran ve ya kesişimden
       #    gelen ya da iki ayrı nesnenin yüzlerini ayıran çizgiler
-      def self.cleanup(ents, fresh, loose)
-        idt = Geom::Transformation.new
+      def self.cleanup(ents, fresh, loose, tr)
         free = ents.grep(Sketchup::Edge).select do |e|
-          e.faces.empty? && (fresh[ekey(e, idt)] || loose[ekey(e, idt)])
+          e.faces.empty? && (fresh[ekey(e, tr)] || loose[ekey(e, tr)])
         end
         ents.erase_entities(free) unless free.empty?
         ents.grep(Sketchup::Edge).each do |e|
@@ -168,7 +167,7 @@ module GD
           next unless f2.vertices.all? { |v| v.position.distance_to_plane(f1.plane).to_f < 0.001 }
           next unless f1.material == f2.material && f1.back_material == f2.back_material
           cross = f1.get_attribute('GD_Bool', 'src') != f2.get_attribute('GD_Bool', 'src')
-          next unless cross || fresh[ekey(e, idt)]
+          next unless cross || fresh[ekey(e, tr)]
           e.erase!
         end
         ents.grep(Sketchup::Face).each { |f| f.delete_attribute('GD_Bool') }
