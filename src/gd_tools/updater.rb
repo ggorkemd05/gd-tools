@@ -91,8 +91,11 @@ module GD
           GD::Tools.later do
             begin
               prev = GD::Tools::VERSION
+              mcp_was = (GD::Tools::MCP.running? rescue false)
               Sketchup.install_from_archive(file)
               now = reload! || info['version']
+              # Güncelleme sırasında MCP sunucusu kapandıysa yeniden aç
+              GD::Tools::MCP.start(false) if mcp_was && !(GD::Tools::MCP.running? rescue true)
               notes = info['notes'].to_s.strip
               if manual
                 msg  = "GD Tools #{now} sürümüne güncellendi (önceki: #{prev}) ve etkinleştirildi.\n"
@@ -115,7 +118,7 @@ module GD
       # yeniden başlatmadan etkin olur. Menüye yeni eklenen seçenekler
       # (varsa) yine de bir sonraki açılışta görünür.
       FILES = %w[geo drape kat_core kat indir cleanup fillet_math fillet
-                 bool_core bool shell_core shell updater mcp main].freeze
+                 bool_core bool shell_core shell thicken updater mcp main].freeze
 
       def self.reload!
         dir = File.dirname(__FILE__)
