@@ -1,6 +1,6 @@
 {
-  "version": "2.4.0",
+  "version": "2.4.1",
   "rbz": "dist/GDTools.rbz",
-  "size": 68667,
-  "notes": "Yeni: Boolean (Extensions > GD Tools > Boolean). Çıkar / Birleştir / Kesişim nesnelerin katı olmasını gerektirmez; kesilen yerde kapak yüzeyi oluşur, birleştirmede iç yüzeyler temizlenir."
+  "size": 68785,
+  "notes": "Boolean > Çıkar: kesici nesne artık hemen silinmiyor; işlem bitince silinsin mi diye soruluyor (tek Ctrl+Z ile ikisi birlikte geri alınır)."
 }
