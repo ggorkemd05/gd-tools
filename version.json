@@ -1,6 +1,6 @@
 {
-  "version": "2.2.0",
+  "version": "2.2.1",
   "rbz": "dist/GDTools.rbz",
-  "size": 58642,
-  "notes": "MCP sunucusu (GDTools_mcp) GD Tools'a eklendi: Extensions > GD Tools > MCP sunucusu (Claude). Eski GDTools_mcp.rb dosyasını Plugins klasöründen kaldırın."
+  "size": 59257,
+  "notes": "Fillet / Chamfer: kenarları ayrı ayrı yuvarlatınca köşede kalan çentik düzeltildi."
 }

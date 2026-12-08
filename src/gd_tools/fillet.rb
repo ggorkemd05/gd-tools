@@ -108,6 +108,24 @@ module GD
         end
         return [nil, 'ölçü bu kenar için çok büyük'] unless fits
 
+        # Uçlarda kesicinin ne kadar uzatılacağı (yalnızca dışbükey kenarda).
+        # Uçtaki yüzeyler kenar yönünde dışarı bakıyorsa (köşe, ya da daha
+        # önce verilmiş bir fillet/pah yüzeyi) ötesinde kesilmesi gereken
+        # köşe parçası kalabilir: kesici nesnenin sınırına kadar uzatılır.
+        # Uçtaki yüzey kenara doğru bakıyorsa (duvara dayanan kenar) uzatılmaz.
+        ext = [EPS, EPS]
+        if profs[0][:convex]
+          bb = e.parent.bounds
+          [[e.start, a0, d.reverse, 0], [e.end, b0, d, 1]].each do |v, p, out, k|
+            ends = v.faces - [f1, f2]
+            next if ends.empty?
+            next unless ends.all? { |f| f.normal.dot(out) > 0.05 }
+            tl = [M.len(M.sub(profs[0][:t1], a(a0))), M.len(M.sub(profs[0][:t2], a(a0)))].max
+            ext[k] = [box_exit(p, out, bb), tl * 10.0].min + EPS
+          end
+        end
+        wscale = Geom::Vector3d.new(d.x, d.y, d.z).transform(wtr).length.to_f
+
         # Kesit profilini (tampon payıyla) ve ekseni dünya koordinatına taşı
         padded = M.pad(profs[0], n1, n2, EPS)
         to_w = ->(v) { a(pt(v).transform(wtr)) }
@@ -116,7 +134,7 @@ module GD
         job = {
           convex: profs[0][:convex],
           prof: padded.map { |v| to_w.call(v) },
-          d: dw, len: lenw,
+          d: dw, len: lenw, ext: ext.map { |x| x * wscale },
           center: profs[0][:center] && to_w.call(profs[0][:center]),
           r: opts[:size] * Geom::Vector3d.new(1, 0, 0).transform(wtr).length.to_f
         }
@@ -126,9 +144,27 @@ module GD
       # --------------------------------------------------------------
       # Kesici / dolgu katısı
       # --------------------------------------------------------------
-      def self.build_prism(ents, prof_w, d, len, extend, ptr_inv)
-        start = prof_w.map { |v| M.sub(v, M.mul(d, extend)) }
-        total = len + 2 * extend
+      # Noktadan verilen yönde sınır kutusunun dışına çıkma mesafesi
+      def self.box_exit(p, dir, bb)
+        mn = bb.min
+        mx = bb.max
+        t = Float::INFINITY
+        [[p.x, dir.x, mn.x, mx.x], [p.y, dir.y, mn.y, mx.y], [p.z, dir.z, mn.z, mx.z]].each do |pp, dd, lo, hi|
+          pp = pp.to_f
+          dd = dd.to_f
+          if dd > 1e-9
+            t = [t, (hi.to_f - pp) / dd].min
+          elsif dd < -1e-9
+            t = [t, (lo.to_f - pp) / dd].min
+          end
+        end
+        t.finite? && t > 0 ? t : 0.0
+      end
+
+      # ext: [başta, sonda] uzatma
+      def self.build_prism(ents, prof_w, d, len, ext, ptr_inv)
+        start = prof_w.map { |v| M.sub(v, M.mul(d, ext[0])) }
+        total = len + ext[0] + ext[1]
         g = ents.add_group
         cap = g.entities.add_face(start.map { |v| pt(v).transform(ptr_inv) })
         return nil unless cap
@@ -218,7 +254,7 @@ module GD
           failed = 0
           jobs.sort_by { |j| j[:convex] ? 0 : 1 }.each_with_index do |j, i|
             Sketchup.status_text = "#{opts[:mode] == :chamfer ? 'Chamfer' : 'Fillet'}: #{i + 1}/#{jobs.length}"
-            prism = build_prism(target.parent.entities, j[:prof], j[:d], j[:len], j[:convex] ? EPS : 0.0, inv)
+            prism = build_prism(target.parent.entities, j[:prof], j[:d], j[:len], j[:convex] ? j[:ext] : [0.0, 0.0], inv)
             unless prism
               failed += 1
               next
