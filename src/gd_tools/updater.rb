@@ -115,7 +115,7 @@ module GD
       # yeniden başlatmadan etkin olur. Menüye yeni eklenen seçenekler
       # (varsa) yine de bir sonraki açılışta görünür.
       FILES = %w[geo drape kat_core kat indir cleanup fillet_math fillet
-                 bool_core bool updater mcp main].freeze
+                 bool_core bool shell_core shell updater mcp main].freeze
 
       def self.reload!
         dir = File.dirname(__FILE__)

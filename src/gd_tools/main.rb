@@ -795,29 +795,33 @@ module GD
       show_dialog(scope)
     end
 
+    # Araç listesi. Yöntem olduğu için güncellemede yeniden tanımlanır;
+    # sağ tık menüsü her açılışta buradan kurulduğundan yeni araçlar
+    # yeniden başlatmadan orada görünür.
+    def self.add_tools(m)
+      y = m.add_submenu('Yüzey Oluştur')
+      y.add_item('Seçimden yüzey oluştur (ayarlarla)...') { run_with_dialog(:selection) }
+      y.add_item('Tüm çizimden yüzey oluştur (ayarlarla)...') { run_with_dialog(:all) }
+      y.add_item('Hızlı: seçimden yüzey oluştur (son ayarlar)') { run(:selection) }
+      y.add_separator
+      y.add_item('Açık uçları seç (sızıntı bul)') { select_open_ends }
+      m.add_item('Temizle (Cleanup)...') { Cleanup.start }
+      m.add_item('Fillet / Chamfer...') { Fillet.start }
+      m.add_item('Shell (et kalınlığı)...') { Shell.start }
+      b = m.add_submenu('Boolean (katı olması gerekmez)')
+      b.add_item('Çıkar (Subtract)...') { Bool.start(:subtract) }
+      b.add_item('Birleştir (Union)') { Bool.start(:union) }
+      b.add_item('Kesişim (Intersect)') { Bool.start(:intersect) }
+      m.add_separator
+      m.add_item('Araziye giydir (Drape)...') { Drape.start }
+      m.add_item('Kat sayısına göre yükselt (DXF)...') { Kat.start }
+      m.add_item('Binaları araziye indir') { Indir.run(:min) }
+    end
+
     unless file_loaded?(__FILE__)
       # Her araç ayrı bir seçenek: Extensions > GD Tools
-      add_tools = lambda do |m|
-        y = m.add_submenu('Yüzey Oluştur')
-        y.add_item('Seçimden yüzey oluştur (ayarlarla)...') { run_with_dialog(:selection) }
-        y.add_item('Tüm çizimden yüzey oluştur (ayarlarla)...') { run_with_dialog(:all) }
-        y.add_item('Hızlı: seçimden yüzey oluştur (son ayarlar)') { run(:selection) }
-        y.add_separator
-        y.add_item('Açık uçları seç (sızıntı bul)') { select_open_ends }
-        m.add_item('Temizle (Cleanup)...') { Cleanup.start }
-        m.add_item('Fillet / Chamfer...') { Fillet.start }
-        b = m.add_submenu('Boolean (katı olması gerekmez)')
-        b.add_item('Çıkar (Subtract)...') { Bool.start(:subtract) }
-        b.add_item('Birleştir (Union)') { Bool.start(:union) }
-        b.add_item('Kesişim (Intersect)') { Bool.start(:intersect) }
-        m.add_separator
-        m.add_item('Araziye giydir (Drape)...') { Drape.start }
-        m.add_item('Kat sayısına göre yükselt (DXF)...') { Kat.start }
-        m.add_item('Binaları araziye indir') { Indir.run(:min) }
-      end
-
       top = UI.menu('Extensions').add_submenu('GD Tools')
-      add_tools.call(top)
+      add_tools(top)
       top.add_separator
       mcp = top.add_submenu('MCP sunucusu (Claude)')
       i_start = mcp.add_item('Başlat') { MCP.start(true) }
@@ -833,7 +837,7 @@ module GD
       top.add_item("Sürüm #{GD::Tools::VERSION}") { UI.openURL("https://github.com/#{Updater::REPO}") }
 
       UI.add_context_menu_handler do |cm|
-        add_tools.call(cm.add_submenu('GD Tools')) unless Sketchup.active_model.selection.empty?
+        GD::Tools.add_tools(cm.add_submenu('GD Tools')) unless Sketchup.active_model.selection.empty?
       end
 
       file_loaded(__FILE__)
@@ -852,6 +856,8 @@ require File.join(File.dirname(__FILE__), 'fillet_math.rb')
 require File.join(File.dirname(__FILE__), 'fillet.rb')
 require File.join(File.dirname(__FILE__), 'bool_core.rb')
 require File.join(File.dirname(__FILE__), 'bool.rb')
+require File.join(File.dirname(__FILE__), 'shell_core.rb')
+require File.join(File.dirname(__FILE__), 'shell.rb')
 require File.join(File.dirname(__FILE__), 'updater.rb')
 require File.join(File.dirname(__FILE__), 'mcp.rb')
 

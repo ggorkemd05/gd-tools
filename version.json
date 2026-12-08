@@ -1,6 +1,6 @@
 {
-  "version": "2.5.0",
+  "version": "2.6.0",
   "rbz": "dist/GDTools.rbz",
-  "size": 69466,
-  "notes": "Güncellemeler artık SketchUp'ı yeniden başlatmadan etkinleşiyor; SketchUp açıkken 15 dakikada bir yeni sürüm kontrol ediliyor."
+  "size": 75451,
+  "notes": "Yeni: Shell (et kalınlığı). Grubu seç ya da grubun içinde açık kalacak yüzeyleri seç: Extensions / sağ tık > GD Tools > Shell. Sağ tık menüsü artık güncellemelerle birlikte anında yenileniyor."
 }
