@@ -48,7 +48,10 @@ module GD
       end
 
       def self.check(manual = false)
+        return if @busy # bir kontrol / kurulum zaten sürüyor
+        @busy = true
         fetch('version.json') do |res, err|
+          @busy = false
           if res.nil? || res.status_code != 200
             if manual
               msg = err ? err.message : "HTTP #{res && res.status_code}"
@@ -59,6 +62,7 @@ module GD
           info = (JSON.parse(res.body) rescue nil)
           next unless info && info['version']
           if newer?(info['version'], GD::Tools::VERSION)
+            @busy = true
             install(info, manual)
           elsif manual
             GD::Tools.later { UI.messagebox("GD Tools güncel (sürüm #{GD::Tools::VERSION}).") }
@@ -75,6 +79,7 @@ module GD
       def self.install(info, manual)
         path = info['rbz'] || 'dist/GDTools.rbz'
         fetch(path) do |res, _err|
+          @busy = false
           data = res && res.status_code == 200 ? res.body.to_s.dup.force_encoding('ASCII-8BIT') : nil
           data = fetch_binary_fallback(path) unless valid_rbz?(data, info)
           unless valid_rbz?(data, info)
@@ -85,12 +90,18 @@ module GD
           File.binwrite(file, data)
           GD::Tools.later do
             begin
+              prev = GD::Tools::VERSION
               Sketchup.install_from_archive(file)
+              now = reload! || info['version']
               notes = info['notes'].to_s.strip
-              msg  = "GD Tools #{info['version']} sürümüne güncellendi (önceki: #{GD::Tools::VERSION}).\n"
-              msg += "Yeni sürüm SketchUp'ı yeniden başlatınca etkin olur."
-              msg += "\n\nYenilikler:\n#{notes}" unless notes.empty?
-              UI.messagebox(msg)
+              if manual
+                msg  = "GD Tools #{now} sürümüne güncellendi (önceki: #{prev}) ve etkinleştirildi.\n"
+                msg += 'SketchUp\'ı yeniden başlatmana gerek yok.'
+                msg += "\n\nYenilikler:\n#{notes}" unless notes.empty?
+                UI.messagebox(msg)
+              else
+                notify("GD Tools #{now} sürümüne güncellendi ve etkinleştirildi. #{notes}".strip)
+              end
             rescue Interrupt
               nil # kullanıcı kurulumu iptal etti
             rescue StandardError => e
@@ -98,6 +109,43 @@ module GD
             end
           end
         end
+      end
+
+      # Eklenti dosyalarını SketchUp açıkken yeniden yükler: güncelleme
+      # yeniden başlatmadan etkin olur. Menüye yeni eklenen seçenekler
+      # (varsa) yine de bir sonraki açılışta görünür.
+      FILES = %w[geo drape kat_core kat indir cleanup fillet_math fillet
+                 bool_core bool updater mcp main].freeze
+
+      def self.reload!
+        dir = File.dirname(__FILE__)
+        loader = File.join(File.dirname(dir), 'gd_tools.rb')
+        ver = (File.read(loader, encoding: 'UTF-8')[/VERSION = '([\d.]+)'/, 1] rescue nil)
+        old = $VERBOSE
+        $VERBOSE = nil # sabitlerin yeniden tanımlanma uyarılarını gizle
+        FILES.each do |f|
+          path = File.join(dir, "#{f}.rb")
+          load path if File.exist?(path)
+        end
+        if ver
+          GD::Tools.send(:remove_const, :VERSION) if GD::Tools.const_defined?(:VERSION, false)
+          GD::Tools.const_set(:VERSION, ver.freeze)
+        end
+        ver
+      ensure
+        $VERBOSE = old
+      end
+
+      # Ekranı bölmeyen bildirim (köşede); olmazsa durum çubuğu
+      def self.notify(msg)
+        ext = Sketchup.extensions['GD Tools']
+        if ext && defined?(UI::Notification)
+          UI::Notification.new(ext, msg).show
+        else
+          Sketchup.status_text = msg
+        end
+      rescue StandardError
+        Sketchup.status_text = msg
       end
 
       def self.auto?

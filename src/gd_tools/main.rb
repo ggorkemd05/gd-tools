@@ -858,6 +858,8 @@ require File.join(File.dirname(__FILE__), 'mcp.rb')
 unless file_loaded?('gd_tools_autoupdate')
   # Açılıştan birkaç saniye sonra GitHub'da yeni sürüm var mı bak
   GD::Tools.later(5) { GD::Tools::Updater.check(false) if GD::Tools::Updater.auto? }
+  # SketchUp açık kaldıkça 15 dakikada bir yeni sürüm var mı bak
+  UI.start_timer(15 * 60, true) { GD::Tools::Updater.check(false) if GD::Tools::Updater.auto? }
   # MCP sunucusu isteğe bağlı olarak açılışta başlar
   GD::Tools.later(2) { GD::Tools::MCP.start(false) if GD::Tools::MCP.auto? }
   file_loaded('gd_tools_autoupdate')
