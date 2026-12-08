@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """GD Tools paketleyici.
 
-src/ klasörünü dist/GDTools.rbz olarak paketler ve version.json'u günceller.
+src/ klasörünü dist/GDTools.rbz (ve dist/releases/GDTools-SÜRÜM.rbz) olarak paketler ve version.json'u günceller.
 Sürüm numarası src/gd_tools.rb içindeki VERSION satırından okunur.
 
 Kullanım:
@@ -32,9 +32,17 @@ with zipfile.ZipFile(DIST, 'w', zipfile.ZIP_DEFLATED) as z:
         info.external_attr = 0o644 << 16
         z.writestr(info, f.read_bytes())
 
+# Sürüme özel kopya: GitHub önbelleği (~5 dk) eski dosyayı vermesin diye
+# güncelleyici her sürümü yeni bir adresten indirir. Eskiler silinir.
+REL = ROOT / 'dist' / 'releases'
+REL.mkdir(exist_ok=True)
+for old in REL.glob('GDTools-*.rbz'):
+    old.unlink()
+(REL / f'GDTools-{version}.rbz').write_bytes(DIST.read_bytes())
+
 meta = {
     'version': version,
-    'rbz': 'dist/GDTools.rbz',
+    'rbz': f'dist/releases/GDTools-{version}.rbz',
     'size': DIST.stat().st_size,
     'notes': notes,
 }

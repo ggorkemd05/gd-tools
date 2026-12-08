@@ -1,6 +1,6 @@
 {
   "version": "2.7.0",
-  "rbz": "dist/GDTools.rbz",
+  "rbz": "dist/releases/GDTools-2.7.0.rbz",
   "size": 81334,
   "notes": "Yeni araç: Thicken (yüzeyi kalınlaştır). Güncellemeden sonra MCP kapanırsa kendiliğinden yeniden açılır."
 }
