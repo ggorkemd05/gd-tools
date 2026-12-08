@@ -29,13 +29,6 @@ module GD
         [p.x.to_f, p.y.to_f, p.z.to_f]
       end
 
-      def self.keep_tools?
-        Sketchup.read_default(PREF, 'keep_tools', false)
-      end
-
-      def self.toggle_keep_tools
-        Sketchup.write_default(PREF, 'keep_tools', !keep_tools?)
-      end
 
       def self.solid_like?(e)
         e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance)
@@ -200,7 +193,6 @@ module GD
         name  = target.name
         layer = target.layer
         mat   = target.material
-        keep  = keep_tools?
         t0 = Time.now
         total = Hash.new(0)
 
@@ -222,7 +214,8 @@ module GD
           res.layer = layer
           res.material = mat if mat
           target.erase! if target.valid?
-          tools.each { |t| t.erase! if t.valid? } unless keep && op == :subtract
+          # Çıkarmada kesici hemen silinmez; sonucu gördükten sonra sorulur
+          tools.each { |t| t.erase! if t.valid? } unless op == :subtract
           model.commit_operation
           model.selection.clear
           model.selection.add(res)
@@ -237,9 +230,21 @@ module GD
         msg  = "#{NAMES[op]} tamamlandı (#{(Time.now - t0).round(1)} sn).\n\n"
         msg += "• Sonuç #{res.manifold? ? 'kapalı bir katı (solid)' : 'katı değil (girdiler açık olduğu için olabilir)'}\n"
         msg += "• #{total[:silinen]} yüzey silindi (kesilen ya da içeride kalan)\n"
-        msg += "• Kesici nesne korundu\n" if keep && op == :subtract
         msg += "\nCtrl+Z ile tek adımda geri alınır."
-        UI.messagebox(msg)
+        if op == :subtract
+          live = tools.select(&:valid?)
+          return UI.messagebox(msg) if live.empty?
+          q = live.length == 1 ? 'Kesici nesne silinsin mi?' : "#{live.length} kesici nesne silinsin mi?"
+          ans = UI.messagebox("#{msg}\n\n#{q}\n\nEvet: kesici silinir    Hayır: kesici yerinde kalır", MB_YESNO)
+          if ans == IDYES
+            # Önceki işleme eklenir: tek Ctrl+Z ile kesme ve silme birlikte geri alınır
+            model.start_operation('GD Tools: Kesiciyi sil', true, false, true)
+            live.each { |t| t.erase! if t.valid? }
+            model.commit_operation
+          end
+        else
+          UI.messagebox(msg)
+        end
       end
 
       # --------------------------------------------------------------

@@ -810,9 +810,6 @@ module GD
         b.add_item('Çıkar (Subtract)...') { Bool.start(:subtract) }
         b.add_item('Birleştir (Union)') { Bool.start(:union) }
         b.add_item('Kesişim (Intersect)') { Bool.start(:intersect) }
-        b.add_separator
-        i_keep = b.add_item('Çıkarmada kesiciyi sakla') { Bool.toggle_keep_tools }
-        b.set_validation_proc(i_keep) { Bool.keep_tools? ? MF_CHECKED : MF_UNCHECKED }
         m.add_separator
         m.add_item('Araziye giydir (Drape)...') { Drape.start }
         m.add_item('Kat sayısına göre yükselt (DXF)...') { Kat.start }
