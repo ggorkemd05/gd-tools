@@ -1,6 +1,6 @@
 {
-  "version": "2.3.0",
+  "version": "2.4.0",
   "rbz": "dist/GDTools.rbz",
-  "size": 61363,
-  "notes": "Fillet: üç yuvarlatılmış kenarın buluştuğu köşeler artık küresel (Shapr3D gibi); yuvarlatma yüzeyleri teğet çizgisinden tam başlıyor, köşelerde çizgi kalmıyor."
+  "size": 68667,
+  "notes": "Yeni: Boolean (Extensions > GD Tools > Boolean). Çıkar / Birleştir / Kesişim nesnelerin katı olmasını gerektirmez; kesilen yerde kapak yüzeyi oluşur, birleştirmede iç yüzeyler temizlenir."
 }

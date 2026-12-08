@@ -7,6 +7,7 @@ SketchUp için araç seti. Menü: **Extensions → GD Tools** (sağ tık menüs�
 | Yüzey Oluştur | AutoCAD'den gelen çizgilerden yüzey oluşturur; kesişimleri böler, küçük boşlukları kapatır, delikli yüzeyler (yollar) ve Bina modu |
 | Temizle (Cleanup) | Üst üste / iç içe yüzeyler (içteki ya da dıştaki), kütle içindeki yüzeyler, gereksiz ve boşta çizgiler, purge |
 | Fillet / Chamfer | Katı gruplarda seçili kenarları yuvarlatır ya da pah kırar (SketchUp Pro katı araçları gerekir) |
+| Boolean: Çıkar / Birleştir / Kesişim | Nesnelerin katı (solid) olması gerekmez: açık, delik, iç yüzeyli ya da ters yüzlü nesnelerde de çalışır. Çıkarmada kesilen yerde kapak yüzeyleri oluşur, birleştirmede içeride kalan yüzeyler silinir |
 | Araziye giydir (Drape) | Yüzey sınırlarını arazi modelinin içine işler |
 | Kat sayısına göre yükselt (DXF) | DXF'teki kat yazılarına göre binaları yükseltir |
 | Binaları araziye indir | Havada duran / gömülen binaları araziye oturtur |
