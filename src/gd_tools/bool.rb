@@ -169,8 +169,9 @@ module GD
 
       # Yalnızca işlemin oluşturduğu çizgileri temizler:
       #  - kesişim ya da silinen yüzlerden boşta kalan çizgiler
-      #  - aynı düzlemde, aynı malzemedeki iki yüzü ayıran ve ya kesişimden
-      #    gelen ya da iki ayrı nesnenin yüzlerini ayıran çizgiler
+      #  - aynı düzlemde, aynı malzemedeki iki yüzü ayıran ve kesişimden ya da
+      #    silinen bir yüzden gelen, veya iki ayrı nesnenin yüzlerini ayıran
+      #    çizgiler (ör. silinen iç bölmenin dış yüzeydeki izi)
       def self.cleanup(ents, fresh, loose, tr)
         free = ents.grep(Sketchup::Edge).select do |e|
           e.faces.empty? && (fresh[ekey(e, tr)] || loose[ekey(e, tr)])
@@ -183,7 +184,8 @@ module GD
           next unless f2.vertices.all? { |v| v.position.distance_to_plane(f1.plane).to_f < 0.001 }
           next unless f1.material == f2.material && f1.back_material == f2.back_material
           cross = f1.get_attribute('GD_Bool', 'src') != f2.get_attribute('GD_Bool', 'src')
-          next unless cross || fresh[ekey(e, tr)]
+          k = ekey(e, tr)
+          next unless cross || fresh[k] || loose[k]
           e.erase!
         end
         ents.grep(Sketchup::Face).each { |f| f.delete_attribute('GD_Bool') }
