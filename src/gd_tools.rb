@@ -4,7 +4,7 @@ require 'extensions.rb'
 
 module GD
   module Tools
-    VERSION = '2.2.1'.freeze unless defined?(VERSION)
+    VERSION = '2.3.0'.freeze unless defined?(VERSION)
 
     unless file_loaded?(__FILE__)
       ext = SketchupExtension.new('GD Tools', 'gd_tools/main')

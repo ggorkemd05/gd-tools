@@ -1,6 +1,6 @@
 {
-  "version": "2.2.1",
+  "version": "2.3.0",
   "rbz": "dist/GDTools.rbz",
-  "size": 59257,
-  "notes": "Fillet / Chamfer: kenarları ayrı ayrı yuvarlatınca köşede kalan çentik düzeltildi."
+  "size": 61363,
+  "notes": "Fillet: üç yuvarlatılmış kenarın buluştuğu köşeler artık küresel (Shapr3D gibi); yuvarlatma yüzeyleri teğet çizgisinden tam başlıyor, köşelerde çizgi kalmıyor."
 }
