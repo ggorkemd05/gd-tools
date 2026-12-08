@@ -10,6 +10,7 @@ SketchUp için araç seti. Menü: **Extensions → GD Tools** (sağ tık menüs�
 | Araziye giydir (Drape) | Yüzey sınırlarını arazi modelinin içine işler |
 | Kat sayısına göre yükselt (DXF) | DXF'teki kat yazılarına göre binaları yükseltir |
 | Binaları araziye indir | Havada duran / gömülen binaları araziye oturtur |
+| MCP sunucusu (Claude) | Claude'un SketchUp'ı kullanabilmesi için yerel sunucu (127.0.0.1:9876) |
 
 ## Kurulum (her bilgisayarda bir kez)
 
@@ -27,6 +28,24 @@ SketchUp yeniden başlatılınca etkin olur. Mac ve Windows aynı sürümü bura
 
 - Elle kontrol: **GD Tools → Güncellemeleri kontrol et**
 - Otomatik kontrolü kapatıp açmak: **GD Tools → Açılışta otomatik güncelle**
+
+## MCP sunucusu (Claude ile kullanım)
+
+SketchUp tarafı GD Tools'un içinde: **GD Tools → MCP sunucusu (Claude) → Başlat**.
+Her açılışta kendiliğinden başlasın istersen **Açılışta otomatik başlat**'ı işaretle.
+
+Claude tarafındaki ayar değişmedi (`claude_desktop_config.json`):
+
+```json
+"mcpServers": {
+  "sketchup": { "command": "uvx", "args": ["sketchup-mcp"] }
+}
+```
+
+Eski tek dosyalık `GDTools_mcp.rb` artık gerekmiyor; Plugins klasöründeyse kaldır, yoksa
+aynı portu kullandıkları için çakışırlar.
+
+Kaynak: [mhyrr/sketchup-mcp](https://github.com/mhyrr/sketchup-mcp) (MIT), SketchUp 2023+ için uyarlandı.
 
 ## Geliştirme
 

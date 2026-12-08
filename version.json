@@ -1,6 +1,6 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "rbz": "dist/GDTools.rbz",
-  "size": 47308,
-  "notes": "Fillet / Chamfer aracı eklendi (Extensions > GD Tools > Fillet / Chamfer). GitHub üzerinden otomatik güncelleme eklendi."
+  "size": 58642,
+  "notes": "MCP sunucusu (GDTools_mcp) GD Tools'a eklendi: Extensions > GD Tools > MCP sunucusu (Claude). Eski GDTools_mcp.rb dosyasını Plugins klasöründen kaldırın."
 }

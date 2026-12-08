@@ -815,6 +815,14 @@ module GD
       top = UI.menu('Extensions').add_submenu('GD Tools')
       add_tools.call(top)
       top.add_separator
+      mcp = top.add_submenu('MCP sunucusu (Claude)')
+      i_start = mcp.add_item('Başlat') { MCP.start(true) }
+      mcp.set_validation_proc(i_start) { MCP.running? ? MF_GRAYED : MF_ENABLED }
+      i_stop = mcp.add_item('Durdur') { MCP.stop }
+      mcp.set_validation_proc(i_stop) { MCP.running? ? MF_ENABLED : MF_GRAYED }
+      i_auto = mcp.add_item('Açılışta otomatik başlat') { MCP.toggle_auto }
+      mcp.set_validation_proc(i_auto) { MCP.auto? ? MF_CHECKED : MF_UNCHECKED }
+      top.add_separator
       top.add_item('Güncellemeleri kontrol et') { Updater.check(true) }
       auto_item = top.add_item('Açılışta otomatik güncelle') { Updater.toggle_auto }
       top.set_validation_proc(auto_item) { Updater.auto? ? MF_CHECKED : MF_UNCHECKED }
@@ -839,9 +847,12 @@ require File.join(File.dirname(__FILE__), 'cleanup.rb')
 require File.join(File.dirname(__FILE__), 'fillet_math.rb')
 require File.join(File.dirname(__FILE__), 'fillet.rb')
 require File.join(File.dirname(__FILE__), 'updater.rb')
+require File.join(File.dirname(__FILE__), 'mcp.rb')
 
 unless file_loaded?('gd_tools_autoupdate')
   # Açılıştan birkaç saniye sonra GitHub'da yeni sürüm var mı bak
   GD::Tools.later(5) { GD::Tools::Updater.check(false) if GD::Tools::Updater.auto? }
+  # MCP sunucusu isteğe bağlı olarak açılışta başlar
+  GD::Tools.later(2) { GD::Tools::MCP.start(false) if GD::Tools::MCP.auto? }
   file_loaded('gd_tools_autoupdate')
 end
