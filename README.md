@@ -8,6 +8,7 @@ SketchUp için araç seti. Menü: **Extensions → GD Tools** (sağ tık menüs�
 | Temizle (Cleanup) | Üst üste / iç içe yüzeyler (içteki ya da dıştaki), kütle içindeki yüzeyler, gereksiz ve boşta çizgiler, purge |
 | Fillet / Chamfer | Katı gruplarda seçili kenarları yuvarlatır ya da pah kırar (SketchUp Pro katı araçları gerekir) |
 | Shell (et kalınlığı) | Nesneyi verilen kalınlıkta içi boş kabuğa çevirir; grubun içinde seçilen yüzeyler açık kalır. İçeri ya da dışarı |
+| Thicken (yüzeyi kalınlaştır) | Seçili yüzeylere ya da içinde yüzey olan bir gruba kalınlık verip kapalı katı grup yapar. Ön yüz yönünde, arka yönde ya da iki yöne eşit; eğri yüzeylerde kalınlık her yerde aynı |
 | Boolean: Çıkar / Birleştir / Kesişim | Nesnelerin katı (solid) olması gerekmez: açık, delik, iç yüzeyli ya da ters yüzlü nesnelerde de çalışır. Çıkarmada kesilen yerde kapak yüzeyleri oluşur, birleştirmede içeride kalan yüzeyler silinir |
 | Araziye giydir (Drape) | Yüzey sınırlarını arazi modelinin içine işler |
 | Kat sayısına göre yükselt (DXF) | DXF'teki kat yazılarına göre binaları yükseltir |

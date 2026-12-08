@@ -1,6 +1,6 @@
 {
-  "version": "2.6.2",
+  "version": "2.7.0",
   "rbz": "dist/GDTools.rbz",
-  "size": 76215,
-  "notes": "Shell: modelde zaten eksik olan yüzlerin açıklığı artık dudak yüzeyiyle kapanıyor; boşta kalan çizgiler temizleniyor."
+  "size": 81334,
+  "notes": "Yeni araç: Thicken (yüzeyi kalınlaştır). Güncellemeden sonra MCP kapanırsa kendiliğinden yeniden açılır."
 }
