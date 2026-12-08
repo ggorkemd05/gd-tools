@@ -272,15 +272,45 @@ module GD
         if path && !path.empty?
           n = model.selection.grep(Sketchup::Face).length
           info = n.zero? ? 'Grubun içindesiniz: yüzey seçilmedi, kapalı kabuk yapılacak.' : "#{n} yüzey açık bırakılacak."
-        else
-          objs = model.selection.to_a.select { |e| e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance) }
-          if objs.length != 1
-            UI.messagebox("Bir grup ya da bileşen seçin.\n\n" \
-                          'Bazı yüzeylerin açık kalmasını istiyorsanız grubun içine çift tıklayıp o yüzeyleri seçin.')
-            return
-          end
-          info = 'Kapalı kabuk yapılacak (açık bırakılacak yüzey seçmek için grubun içine girin).'
+          return show_dialog(info)
         end
+
+        sel    = model.selection.to_a
+        objs   = sel.select { |e| e.is_a?(Sketchup::Group) || e.is_a?(Sketchup::ComponentInstance) }
+        loose  = sel.select { |e| e.is_a?(Sketchup::Face) || e.is_a?(Sketchup::Edge) }
+
+        if objs.empty? && !loose.empty?
+          # Gruplanmamış geometri: uyar, isterse gruplayıp devam et
+          r = UI.messagebox("Shell yalnızca grup ya da bileşen üzerinde çalışır.\n" \
+                            "Seçimin gruplanmamış çizgi / yüzeylerden oluşuyor.\n\n" \
+                            "Seçimi (bağlı tüm geometriyle birlikte) gruplayıp devam edilsin mi?\n\n" \
+                            'Evet: gruplar ve devam eder    Hayır: vazgeçer', MB_YESNO)
+          return unless r == IDYES
+          geo = loose.flat_map(&:all_connected).uniq
+          model.start_operation('GD Tools: Grupla', true)
+          g = model.active_entities.add_group(geo)
+          model.commit_operation
+          model.selection.clear
+          model.selection.add(g)
+          return show_dialog('Seçim gruplandı. Kapalı kabuk yapılacak (açık bırakılacak yüzey seçmek için grubun içine girin).')
+        end
+
+        if objs.length != 1 || !loose.empty?
+          why = if objs.empty?
+                  'Hiçbir şey seçili değil.'
+                elsif objs.length > 1
+                  "#{objs.length} nesne seçili; Shell bir seferde tek nesneye uygulanır."
+                else
+                  'Seçimde grubun yanında gruplanmamış çizgi / yüzeyler de var.'
+                end
+          UI.messagebox("#{why}\n\nShell için tek bir grup ya da bileşen seçin.\n" \
+                        'Bazı yüzeylerin açık kalmasını istiyorsanız grubun içine çift tıklayıp o yüzeyleri seçin.')
+          return
+        end
+        show_dialog('Kapalı kabuk yapılacak (açık bırakılacak yüzey seçmek için grubun içine girin).')
+      end
+
+      def self.show_dialog(info)
         dlg = UI::HtmlDialog.new(dialog_title: 'GD Tools — Shell', preferences_key: 'GD_Tools_ShellDialog',
                                  scrollable: false, resizable: false, width: 380, height: 280,
                                  style: UI::HtmlDialog::STYLE_DIALOG)
@@ -301,6 +331,7 @@ module GD
         end
         dlg.center
         dlg.show
+        dlg
       end
     end
   end

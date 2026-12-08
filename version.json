@@ -1,6 +1,6 @@
 {
-  "version": "2.6.0",
+  "version": "2.6.1",
   "rbz": "dist/GDTools.rbz",
-  "size": 75451,
-  "notes": "Yeni: Shell (et kalınlığı). Grubu seç ya da grubun içinde açık kalacak yüzeyleri seç: Extensions / sağ tık > GD Tools > Shell. Sağ tık menüsü artık güncellemelerle birlikte anında yenileniyor."
+  "size": 75895,
+  "notes": "Shell: gruplanmamış geometri seçiliyken uyarı veriyor ve isterseniz gruplayıp devam ediyor; birden fazla nesne seçiliyse ne gerektiğini söylüyor."
 }
