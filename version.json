@@ -1,0 +1,6 @@
+{
+  "version": "2.1.0",
+  "rbz": "dist/GDTools.rbz",
+  "size": 47308,
+  "notes": "Fillet / Chamfer aracı eklendi (Extensions > GD Tools > Fillet / Chamfer). GitHub üzerinden otomatik güncelleme eklendi."
+}
