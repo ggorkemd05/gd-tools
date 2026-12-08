@@ -53,6 +53,10 @@ module GD
       # Kabuk
       # --------------------------------------------------------------
       def self.build(ents, open_faces, t, outward)
+        # Hiçbir yüze bağlı olmayan çizgiler (ör. iki eksik yüzün ortak
+        # kenarı) kabuğa engel olur: önce temizle
+        stray = ents.grep(Sketchup::Edge).select { |e| e.faces.empty? }
+        ents.erase_entities(stray) unless stray.empty?
         faces = ents.grep(Sketchup::Face)
         open = {}
         open_faces.each { |f| open[f] = true }
@@ -75,6 +79,27 @@ module GD
             next unless e.faces.any? { |g| !open[g] && faces.include?(g) }
             # Dudak yüzü, açılan yüzün dışa baktığı yöne bakmalı
             rims << [e.start, e.end, f.normal]
+          end
+        end
+
+        # Modelde zaten eksik olan yüzlerin açıklığı: yalnızca tek yüze bağlı
+        # kenarlar. Dudak yüzü, yüzün içinden dışarı (kenara dik, yüz
+        # düzleminde) bakar.
+        keep.each do |f|
+          f.edges.each do |e|
+            next unless e.faces.count { |g| faces.include?(g) } == 1
+            p1 = e.start.position
+            p2 = e.end.position
+            dir = p2 - p1
+            next if dir.length.zero?
+            d = dir.cross(f.normal)
+            next if d.length.zero?
+            d.normalize!
+            mid = Geom.linear_combination(0.5, p1, 0.5, p2)
+            probe = 0.01.mm.to_f * 10
+            inside = f.classify_point(mid.offset(d, probe))
+            d.reverse! if [Sketchup::Face::PointInside, Sketchup::Face::PointOnEdge].include?(inside)
+            rims << [e.start, e.end, d]
           end
         end
 

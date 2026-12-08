@@ -1,6 +1,6 @@
 {
-  "version": "2.6.1",
+  "version": "2.6.2",
   "rbz": "dist/GDTools.rbz",
-  "size": 75895,
-  "notes": "Shell: gruplanmamış geometri seçiliyken uyarı veriyor ve isterseniz gruplayıp devam ediyor; birden fazla nesne seçiliyse ne gerektiğini söylüyor."
+  "size": 76215,
+  "notes": "Shell: modelde zaten eksik olan yüzlerin açıklığı artık dudak yüzeyiyle kapanıyor; boşta kalan çizgiler temizleniyor."
 }
