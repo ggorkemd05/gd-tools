@@ -62,9 +62,20 @@ module GD
         g
       end
 
-      def self.triangles(g)
+      # İç bölme yüzeyleri: her kenarı 3 ya da daha fazla yüzeye bağlı
+      # (kutunun içini bölen duvar / döşeme gibi). Işın sayımını şaşırtmasın
+      # diye içeride/dışarıda testine katılmazlar.
+      def self.partitions(g)
+        h = {}
+        g.entities.grep(Sketchup::Face).each do |f|
+          h[f] = true if f.edges.all? { |e| e.faces.length > 2 }
+        end
+        h
+      end
+
+      def self.triangles(g, skip = {})
         tr = g.transformation
-        g.entities.grep(Sketchup::Face).flat_map do |f|
+        g.entities.grep(Sketchup::Face).reject { |f| skip[f] }.flat_map do |f|
           m = f.mesh(0)
           m.polygons.map { |poly| poly.map { |i| a(m.point_at(i.abs).transform(tr)) } }
         end
@@ -104,8 +115,9 @@ module GD
         (ekeys(ga) - pre_a).each { |k| fresh[k] = true }
         (ekeys(gb) - pre_b).each { |k| fresh[k] = true }
 
-        ma = BC::Mesh.new(triangles(ga))
-        mb = BC::Mesh.new(triangles(gb))
+        part = partitions(ga).merge(partitions(gb))
+        ma = BC::Mesh.new(triangles(ga, part))
+        mb = BC::Mesh.new(triangles(gb, part))
         stats = Hash.new(0)
         loose = {}
 
@@ -121,8 +133,12 @@ module GD
             n.normalize!
             pp = a(p.offset(n, OFF))
             pm = a(p.offset(n.reverse, OFF))
-            own_p = own.inside?(pp)
-            own_m = own.inside?(pm)
+            if part[f]
+              own_p = own_m = true # sahibinin içini bölen yüzey
+            else
+              own_p = own.inside?(pp)
+              own_m = own.inside?(pm)
+            end
             oth_p = oth.inside?(pp, OFF)
             oth_m = oth.inside?(pm, OFF)
             keep, rev = BC.decide(op, from_a, own_p, own_m, oth_p, oth_m)
