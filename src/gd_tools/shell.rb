@@ -63,7 +63,8 @@ module GD
         sign = outward ? -1.0 : 1.0
         map = {}
         verts.each do |v|
-          ns = v.faces.select { |f| faces.include?(f) }.map { |f| a(f.normal) }
+          # Açılan yüzler hesaba katılmaz: duvarlar ağza kadar dik çıkar
+          ns = v.faces.select { |f| faces.include?(f) && !open[f] }.map { |f| a(f.normal) }
           map[v] = SC.offset_vertex(a(v.position), ns, t * sign)
         end
 
@@ -184,7 +185,7 @@ module GD
           sign = opts[:out] ? -1.0 : 1.0
           vmap = {}
           verts_before.each do |v|
-            ns = v.faces.map { |f| a(f.normal) }
+            ns = v.faces.reject { |f| open_faces.include?(f) }.map { |f| a(f.normal) }
             vmap[v] = SC.offset_vertex(a(v.position), ns, opts[:t] * sign)
           end
           soft_pairs = soft.map { |e| [vmap[e.start], vmap[e.end]] }.reject { |p1, p2| p1.nil? || p2.nil? }
