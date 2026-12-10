@@ -92,6 +92,44 @@ module GD
         g.entities.grep(Sketchup::Edge).map { |e| ekey(e, tr) }
       end
 
+      # Aynı düzlemde üst üste binen yüzler (kesişim bazen büyük yüzü bölmek
+      # yerine iç bölgeyi ayrı bir yüz olarak üstüne bırakır): o düzlemdeki
+      # yüzleri silip kenarlardan yeniden kur, böylece doğru parçalara ayrılır.
+      def self.fix_overlaps(ents)
+        id = Geom::Transformation.new
+        clusters = Hash.new { |h, k| h[k] = [] }
+        ents.grep(Sketchup::Face).each do |f|
+          n = f.normal
+          n = n.reverse if n.x < -1e-9 || (n.x.abs <= 1e-9 && (n.y < -1e-9 || (n.y.abs <= 1e-9 && n.z < 0)))
+          d = f.vertices[0].position.to_a.zip(n.to_a).sum { |a, b| a.to_f * b }
+          key = n.to_a.map { |v| (v * 1000).round } + [(d * 100).round]
+          clusters[key] << f
+        end
+        fixed = 0
+        clusters.each_value do |fs|
+          next if fs.length < 2
+          overlap = fs.any? do |g|
+            p = interior_point(g, id)
+            p && fs.any? { |f| f != g && f.classify_point(p) == Sketchup::Face::PointInside }
+          end
+          next unless overlap
+          big = fs.max_by(&:area)
+          mat = big.material
+          bmat = big.back_material
+          pl = big.plane
+          edges = fs.flat_map(&:edges).uniq
+          ents.erase_entities(fs)
+          edges.each { |e| e.find_faces if e.valid? }
+          edges.select(&:valid?).flat_map(&:faces).uniq.each do |f|
+            next unless f.vertices.all? { |v| v.position.distance_to_plane(pl).to_f < 0.001 }
+            f.material = mat
+            f.back_material = bmat
+          end
+          fixed += 1
+        end
+        fixed
+      end
+
       # --------------------------------------------------------------
       # Tek adım: A (op) B  ->  yeni grup
       # --------------------------------------------------------------
@@ -116,6 +154,7 @@ module GD
             next unless e.valid? && e.faces.empty? && fresh[ekey(e, tr)]
             e.find_faces
           end
+          fix_overlaps(g.entities)
         end
 
         part = partitions(ga).merge(partitions(gb))
