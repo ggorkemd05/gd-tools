@@ -1,6 +1,6 @@
 {
-  "version": "2.10.0",
-  "rbz": "dist/releases/GDTools-2.10.0.rbz",
-  "size": 92839,
-  "notes": "Yeni araç: Sweep (yol boyunca katı). Revolve'da profil ile birlikte eğri ya da birden fazla çizgi seçilirse uyarı yerine yol boyunca süpürür."
+  "version": "2.10.1",
+  "rbz": "dist/releases/GDTools-2.10.1.rbz",
+  "size": 93021,
+  "notes": "Yeni araç: Sweep (yol boyunca katı); Revolve'da eğri / birden fazla çizgi seçilince yol boyunca süpürür. Güncelleme kontrolü artık GitHub önbelleğine takılmıyor."
 }

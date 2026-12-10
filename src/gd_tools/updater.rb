@@ -47,10 +47,27 @@ module GD
         nil
       end
 
+      # version.json'u önce GitHub API'sinden (önbelleksiz) oku; olmazsa raw
+      API = "https://api.github.com/repos/#{REPO}/contents/version.json?ref=#{BRANCH}".freeze
+
+      def self.fetch_version(&blk)
+        req = Sketchup::Http::Request.new("#{API}&t=#{Time.now.to_i}", Sketchup::Http::GET)
+        req.headers = { 'Accept' => 'application/vnd.github.raw', 'User-Agent' => 'GD-Tools' }
+        @reqs ||= []
+        @reqs << req
+        req.start do |r, res|
+          @reqs.delete(r)
+          ok = res && res.status_code == 200 && (JSON.parse(res.body)['version'] rescue nil)
+          ok ? blk.call(res) : fetch('version.json', &blk)
+        end
+      rescue StandardError
+        fetch('version.json', &blk)
+      end
+
       def self.check(manual = false)
         return if @busy # bir kontrol / kurulum zaten sürüyor
         @busy = true
-        fetch('version.json') do |res, err|
+        fetch_version do |res, err|
           @busy = false
           if res.nil? || res.status_code != 200
             if manual
