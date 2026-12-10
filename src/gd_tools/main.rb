@@ -809,6 +809,7 @@ module GD
       m.add_item('Fillet / Chamfer...') { Fillet.start }
       m.add_item('Shell (et kalınlığı)...') { Shell.start }
       m.add_item('Thicken (yüzeyi kalınlaştır)...') { Thicken.start }
+      m.add_item('Böl (Split body)') { Split.start }
       b = m.add_submenu('Boolean (katı olması gerekmez)')
       b.add_item('Çıkar (Subtract)...') { Bool.start(:subtract) }
       b.add_item('Birleştir (Union)') { Bool.start(:union) }
@@ -860,6 +861,7 @@ require File.join(File.dirname(__FILE__), 'bool.rb')
 require File.join(File.dirname(__FILE__), 'shell_core.rb')
 require File.join(File.dirname(__FILE__), 'shell.rb')
 require File.join(File.dirname(__FILE__), 'thicken.rb')
+require File.join(File.dirname(__FILE__), 'split.rb')
 require File.join(File.dirname(__FILE__), 'updater.rb')
 require File.join(File.dirname(__FILE__), 'mcp.rb')
 
