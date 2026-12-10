@@ -1,6 +1,6 @@
 {
-  "version": "2.7.0",
-  "rbz": "dist/releases/GDTools-2.7.0.rbz",
-  "size": 81334,
-  "notes": "Yeni araç: Thicken (yüzeyi kalınlaştır). Güncellemeden sonra MCP kapanırsa kendiliğinden yeniden açılır."
+  "version": "2.8.0",
+  "rbz": "dist/releases/GDTools-2.8.0.rbz",
+  "size": 84141,
+  "notes": "Yeni araç: Böl (Split body) — nesneyi bir yüzeyin düzlemiyle ya da başka bir nesneyle iki kapalı parçaya ayırır."
 }
