@@ -219,6 +219,8 @@ module GD
           e.faces.empty? && (fresh[ekey(e, tr)] || loose[ekey(e, tr)])
         end
         ents.erase_entities(free) unless free.empty?
+        already = {}
+        ents.grep(Sketchup::Edge).each { |e| already[e] = true if e.faces.empty? }
         ents.grep(Sketchup::Edge).each do |e|
           next unless e.valid? && e.faces.length == 2
           f1, f2 = e.faces
@@ -230,6 +232,10 @@ module GD
           next unless cross || fresh[k] || loose[k]
           e.erase!
         end
+        # Yüz birleştirmesinden sonra yüzsüz kalan çizgiler (ör. iç karenin
+        # kalan kenarları); önceden boşta olan çizgilere dokunulmaz
+        orphan = ents.grep(Sketchup::Edge).select { |e| e.faces.empty? && !already[e] }
+        ents.erase_entities(orphan) unless orphan.empty?
         ents.grep(Sketchup::Face).each { |f| f.delete_attribute('GD_Bool') }
       end
 
