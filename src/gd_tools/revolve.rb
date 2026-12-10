@@ -50,7 +50,14 @@ module GD
           return 'Eksen seçilmedi.' if axes.empty?
           return 'Eksen belirlenemedi: yüzün bütün kenarları seçili. Yüzü ve eksen olacak tek çizgiyi seçin.'
         end
-        return "#{cand.length} eksen adayı var; eksen olarak tek bir çizgi ya da kılavuz çizgi seçin." if cand.length > 1
+        # Birden fazla bağlı çizgi (eğri, kırık çizgi) ya da profile dik tek
+        # çizgi seçilmişse döndürme değil, yol boyunca süpürme (Sweep) yapılır
+        sweepy = cand.length > 1 ||
+                 (cand[0].is_a?(Sketchup::Edge) && cand[0].line[1].dot(faces[0].normal).abs > 0.1)
+        if sweepy
+          return [:sweep, GD::Tools::Sweep.parse_with(faces, cand)] if cand.all? { |c| c.is_a?(Sketchup::Edge) }
+          return 'Birden fazla kılavuz çizgi seçili; eksen olarak tek bir çizgi ya da kılavuz çizgi seçin.'
+        end
         ax = cand[0]
         if ax.is_a?(Sketchup::ConstructionLine)
           a0 = ax.position
@@ -159,6 +166,7 @@ module GD
         model = Sketchup.active_model
         r = parse(model.selection.to_a)
         return alert(r) if r.is_a?(String)
+        return GD::Tools::Sweep.run({ keep: opts[:keep] }, r[1]) if r[0] == :sweep && !r[1].is_a?(String)
         faces, a0, dir, ax = r
         model.start_operation('GD Tools: Revolve', true)
         begin
@@ -247,6 +255,10 @@ module GD
       def self.start
         r = parse(Sketchup.active_model.selection.to_a)
         return alert(r) if r.is_a?(String)
+        if r[0] == :sweep
+          return GD::Tools::Sweep.alert(r[1]) if r[1].is_a?(String)
+          return GD::Tools::Sweep.start(r[1])
+        end
         faces, _a0, _dir, ax = r
         info = "#{faces.length} profil yüzeyi, eksen: #{ax.is_a?(Sketchup::ConstructionLine) ? 'kılavuz çizgi' : 'çizgi'}. Sonuç yeni bir grup olur."
         dlg = UI::HtmlDialog.new(dialog_title: 'GD Tools — Revolve', preferences_key: 'GD_Tools_RevolveDialog',
