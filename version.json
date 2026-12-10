@@ -1,6 +1,6 @@
 {
-  "version": "2.8.2",
-  "rbz": "dist/releases/GDTools-2.8.2.rbz",
-  "size": 84945,
-  "notes": "Böl ve Boolean: içi boş (Shell) nesnelerde ve kesme düzlemi iç yüzeyle çakıştığında kesilen yerin kapağı artık doğru oluşuyor; kesme yüzeyi otomatik siliniyor."
+  "version": "2.9.0",
+  "rbz": "dist/releases/GDTools-2.9.0.rbz",
+  "size": 89427,
+  "notes": "Yeni araç: Revolve (döndürerek katı) — profil yüzeyini bir eksen etrafında döndürür; tam tur ya da kısmi açı."
 }
