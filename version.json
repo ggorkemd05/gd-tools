@@ -1,6 +1,6 @@
 {
-  "version": "2.8.1",
-  "rbz": "dist/releases/GDTools-2.8.1.rbz",
-  "size": 84238,
-  "notes": "Böl: düzlemle bölmede kesme yüzeyi artık kendiliğinden siliniyor (kesilen yerde kalmıyor)."
+  "version": "2.8.2",
+  "rbz": "dist/releases/GDTools-2.8.2.rbz",
+  "size": 84945,
+  "notes": "Böl ve Boolean: içi boş (Shell) nesnelerde ve kesme düzlemi iç yüzeyle çakıştığında kesilen yerin kapağı artık doğru oluşuyor; kesme yüzeyi otomatik siliniyor."
 }
