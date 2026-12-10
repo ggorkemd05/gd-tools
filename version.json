@@ -1,6 +1,6 @@
 {
-  "version": "2.9.0",
-  "rbz": "dist/releases/GDTools-2.9.0.rbz",
-  "size": 89427,
-  "notes": "Yeni araç: Revolve (döndürerek katı) — profil yüzeyini bir eksen etrafında döndürür; tam tur ya da kısmi açı."
+  "version": "2.10.0",
+  "rbz": "dist/releases/GDTools-2.10.0.rbz",
+  "size": 92839,
+  "notes": "Yeni araç: Sweep (yol boyunca katı). Revolve'da profil ile birlikte eğri ya da birden fazla çizgi seçilirse uyarı yerine yol boyunca süpürür."
 }

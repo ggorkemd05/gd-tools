@@ -11,6 +11,7 @@ SketchUp için araç seti. Menü: **Extensions → GD Tools** (sağ tık menüs�
 | Thicken (yüzeyi kalınlaştır) | Seçili yüzeylere ya da içinde yüzey olan bir gruba kalınlık verip kapalı katı grup yapar. Ön yüz yönünde, arka yönde ya da iki yöne eşit; eğri yüzeylerde kalınlık her yerde aynı |
 | Böl (Split body) | Nesneyi düz bir yüzeyin düzlemiyle ya da başka bir nesneyle iki ayrı gruba böler; kesilen yerler kapanır. Nesnenin katı olması gerekmez |
 | Revolve (döndürerek katı) | Profil yüzeyini bir çizgi ya da kılavuz çizgi ekseni etrafında döndürüp katı yapar; tam tur ya da kısmi açı (uçlar kapanır), segment sayısı ayarlı |
+| Sweep (yol boyunca katı) | Profil yüzeyini bir yol (tek çizgi, eğri, kırık çizgi ya da kapalı döngü) boyunca süpürüp katı grup yapar. Revolve'da birden fazla çizgi seçilirse kendiliğinden Sweep yapılır |
 | Boolean: Çıkar / Birleştir / Kesişim | Nesnelerin katı (solid) olması gerekmez: açık, delik, iç yüzeyli ya da ters yüzlü nesnelerde de çalışır. Çıkarmada kesilen yerde kapak yüzeyleri oluşur, birleştirmede içeride kalan yüzeyler silinir |
 | Araziye giydir (Drape) | Yüzey sınırlarını arazi modelinin içine işler |
 | Kat sayısına göre yükselt (DXF) | DXF'teki kat yazılarına göre binaları yükseltir |
