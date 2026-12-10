@@ -109,6 +109,14 @@ module GD
             end
           end
           tool.erase! if mode == :plane && tool.valid?
+          # Düzlemle bölmede kesme yüzeyi yalnızca bir yardımcıdır: kesilen
+          # yerde kapakla çakışıp kalmasın diye silinir
+          if mode == :plane
+            edges = cutters.grep(Sketchup::Face).flat_map(&:edges).uniq
+            cutters.each { |x| x.erase! if x.valid? }
+            loose = edges.select { |e| e.valid? && e.faces.empty? }
+            ents.erase_entities(loose) unless loose.empty?
+          end
           if parts.length < 2
             model.abort_operation
             UI.messagebox(mode == :plane ? "Kesme düzlemi nesneyi kesmiyor; bölünecek bir şey yok.\nİşlem geri alındı." :
@@ -132,10 +140,10 @@ module GD
         msg  = "Bölme tamamlandı (#{(Time.now - t0).round(1)} sn): nesne 2 ayrı gruba ayrıldı.\n"
         msg += "• Kapalı katı olan parça: #{solid}/2#{solid < 2 ? ' (girdi açık olduğu için olabilir)' : ''}\n"
         msg += "\nCtrl+Z ile tek adımda geri alınır."
+        msg = msg.sub("\n\nCtrl", "\n• Kesme yüzeyi silindi\n\nCtrl") if mode == :plane
         live = cutters.select(&:valid?)
         return UI.messagebox(msg) if live.empty?
-        what = mode == :plane ? 'Kesme yüzeyi' : 'Kesici nesne'
-        ans = UI.messagebox("#{msg}\n\n#{what} silinsin mi?\n\nEvet: silinir    Hayır: yerinde kalır", MB_YESNO)
+        ans = UI.messagebox("#{msg}\n\nKesici nesne silinsin mi?\n\nEvet: silinir    Hayır: yerinde kalır", MB_YESNO)
         return unless ans == IDYES
         model.start_operation('GD Tools: Kesiciyi sil', true, false, true)
         edges = live.grep(Sketchup::Face).flat_map(&:edges)
