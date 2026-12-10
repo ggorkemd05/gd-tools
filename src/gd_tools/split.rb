@@ -59,8 +59,8 @@ module GD
         return 'İki nesne de düz yüzey; bölünecek bir hacim yok.' if pa && pb
         return [a, :plane, pb, [b]] if pb
         return [b, :plane, pa, [a]] if pa
-        # İki gövde: büyük olan bölünür, küçük olan kesicidir
-        target, cutter = os.sort_by { |o| -o.bounds.diagonal.to_f }
+        # İki gövde: kaplama kutusu hacmi büyük olan bölünür, küçük olan kesicidir
+        target, cutter = os.sort_by { |o| bb = o.bounds; -(bb.width.to_f * bb.height.to_f * bb.depth.to_f) }
         [target, :body, nil, [cutter]]
       end
 
