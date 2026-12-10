@@ -107,6 +107,16 @@ module GD
         fresh = {}
         (ekeys(ga) - pre_a).each { |k| fresh[k] = true }
         (ekeys(gb) - pre_b).each { |k| fresh[k] = true }
+        # Aynı düzlemde çakışan yüzlerde kesişim çizgileri yüzü bölmeden
+        # boşta kalabilir (ör. kesme düzlemi iç boşluğun tabanıyla aynı
+        # yükseklikte): bu yeni çizgilerden yüz oluştur ki parçalar ayrılsın
+        [ga, gb].each do |g|
+          tr = g.transformation
+          g.entities.grep(Sketchup::Edge).each do |e|
+            next unless e.valid? && e.faces.empty? && fresh[ekey(e, tr)]
+            e.find_faces
+          end
+        end
 
         part = partitions(ga).merge(partitions(gb))
         ma = BC::Mesh.new(triangles(ga, part))
