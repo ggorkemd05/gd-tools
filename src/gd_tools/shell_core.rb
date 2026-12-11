@@ -66,6 +66,41 @@ module GD
         end
         solve(m, v) || guess
       end
+
+      # Offset face için: her düzlem kendi miktarıyla ötelenir.
+      # planes: [[normal, öteleme], ...] (öteleme normal yönünde pozitif).
+      # Aynı normalli ama farklı ötelemeli düzlemler çelişir -> nil.
+      def offset_planes(p, planes)
+        uniq = []
+        planes.each do |n, d|
+          same = uniq.find { |m, _| dot(m, n) > 0.999999 }
+          if same
+            return nil if (same[1] - d).abs > 1e-9
+          else
+            uniq << [n, d]
+          end
+        end
+        return p if uniq.empty?
+        if uniq.length == 1
+          n, d = uniq[0]
+          return [p[0] + n[0] * d, p[1] + n[1] * d, p[2] + n[2] * d]
+        end
+        # Tahmin: ötelenen düzlemlerin ortalama yönü
+        sel = uniq.reject { |_, d| d.zero? }
+        guess = p.dup
+        sel.each { |n, d| 3.times { |i| guess[i] += n[i] * d / sel.length } }
+        lam = 1e-10
+        m = Array.new(3) { |i| Array.new(3) { |j| i == j ? lam : 0.0 } }
+        v = guess.map { |g| g * lam }
+        uniq.each do |n, d|
+          rhs = dot(n, p) + d
+          3.times do |i|
+            3.times { |j| m[i][j] += n[i] * n[j] }
+            v[i] += n[i] * rhs
+          end
+        end
+        solve(m, v) || guess
+      end
     end
   end
 end

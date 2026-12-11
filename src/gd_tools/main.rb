@@ -812,6 +812,13 @@ module GD
       m.add_item('Böl (Split body)') { Split.start }
       m.add_item('Revolve (döndürerek katı)...') { Revolve.start }
       m.add_item('Sweep (yol boyunca katı)...') { Sweep.start }
+      m.add_item('Loft (profiller arası geçiş)...') { Loft.start }
+      m.add_item('Offset face (yüzü ötele)...') { OffsetFace.start }
+      m.add_item('Mirror (ayna)...') { Mirror.start }
+      m.add_item('Pattern (çoğalt)...') { Pattern.start }
+      pr = m.add_submenu('3D baskı')
+      pr.add_item('3MF olarak dışa aktar...') { Print3D.export }
+      pr.add_item('Baskıya hazırlık kontrolü') { Print3D.check }
       b = m.add_submenu('Boolean (katı olması gerekmez)')
       b.add_item('Çıkar (Subtract)...') { Bool.start(:subtract) }
       b.add_item('Birleştir (Union)') { Bool.start(:union) }
@@ -866,6 +873,15 @@ require File.join(File.dirname(__FILE__), 'thicken.rb')
 require File.join(File.dirname(__FILE__), 'split.rb')
 require File.join(File.dirname(__FILE__), 'sweep.rb')
 require File.join(File.dirname(__FILE__), 'revolve.rb')
+require File.join(File.dirname(__FILE__), 'loft_core.rb')
+require File.join(File.dirname(__FILE__), 'loft.rb')
+require File.join(File.dirname(__FILE__), 'xform_core.rb')
+require File.join(File.dirname(__FILE__), 'xform.rb')
+require File.join(File.dirname(__FILE__), 'mirror.rb')
+require File.join(File.dirname(__FILE__), 'pattern.rb')
+require File.join(File.dirname(__FILE__), 'offset_face.rb')
+require File.join(File.dirname(__FILE__), 'mesh_core.rb')
+require File.join(File.dirname(__FILE__), 'print3d.rb')
 require File.join(File.dirname(__FILE__), 'updater.rb')
 require File.join(File.dirname(__FILE__), 'mcp.rb')
 

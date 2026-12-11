@@ -1,6 +1,6 @@
 {
-  "version": "2.10.1",
-  "rbz": "dist/releases/GDTools-2.10.1.rbz",
-  "size": 93021,
-  "notes": "Yeni araç: Sweep (yol boyunca katı); Revolve'da eğri / birden fazla çizgi seçilince yol boyunca süpürür. Güncelleme kontrolü artık GitHub önbelleğine takılmıyor."
+  "version": "2.11.0",
+  "rbz": "dist/releases/GDTools-2.11.0.rbz",
+  "size": 116639,
+  "notes": "Beta: Loft, Offset face, Mirror, Pattern, 3MF dışa aktarma, baskıya hazırlık kontrolü (SketchUp'ta test bekliyor)."
 }
