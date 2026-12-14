@@ -834,6 +834,7 @@ module GD
       m.add_item('Offset face (yüzü ötele)...') { OffsetFace.start }
       m.add_item('Mirror (ayna)...') { Mirror.start }
       m.add_item('Pattern (çoğalt)...') { Pattern.start }
+      m.add_item('Stretch by Area (alanla uzat)') { Stretch.start }
       pr = m.add_submenu('3D baskı')
       pr.add_item('3MF olarak dışa aktar...') { Print3D.export }
       pr.add_item('Baskıya hazırlık kontrolü') { Print3D.check }
@@ -900,6 +901,7 @@ require File.join(File.dirname(__FILE__), 'pattern.rb')
 require File.join(File.dirname(__FILE__), 'offset_face.rb')
 require File.join(File.dirname(__FILE__), 'mesh_core.rb')
 require File.join(File.dirname(__FILE__), 'print3d.rb')
+require File.join(File.dirname(__FILE__), 'stretch.rb')
 require File.join(File.dirname(__FILE__), 'updater.rb')
 require File.join(File.dirname(__FILE__), 'mcp.rb')
 
