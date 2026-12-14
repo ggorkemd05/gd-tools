@@ -33,6 +33,7 @@ module GD
       end
 
       def self.plane_for(s, opts)
+        return opts[:plane] if opts[:plane]
         if opts[:axis] == 'sel' && s[:plane]
           return [X.a(s[:plane][0]), X.a(s[:plane][1])]
         end
@@ -78,7 +79,10 @@ module GD
           model.selection.clear
           live = made.select { |e| e.respond_to?(:valid?) && e.valid? && (X.inst?(e) || e.is_a?(Sketchup::Face) || e.is_a?(Sketchup::Edge)) }
           model.selection.add(live) unless live.empty?
-          what = opts[:axis] == 'sel' ? 'seçili düzleme' : "#{opts[:axis].upcase} eksenine dik düzleme"
+          what = if opts[:plane] then 'tıklanan yüze'
+                 elsif opts[:axis] == 'sel' then 'seçili düzleme'
+                 else "#{opts[:axis].upcase} eksenine dik düzleme"
+                 end
           msg  = "Mirror tamamlandı: #{what} göre #{opts[:copy] ? 'ayna kopyası oluşturuldu' : 'aynalandı'}.\n"
           msg += "• #{merged} nesne ayna kopyasıyla birleştirildi\n" if merged > 0
           msg += "\nCtrl+Z ile geri alınır."
@@ -86,6 +90,90 @@ module GD
         rescue => e
           model.abort_operation
           UI.messagebox("Mirror başarısız oldu, işlem geri alındı:\n#{e.message}")
+        end
+      end
+
+      # Tıklanan yüzün dünya koordinatlarında düzlemi (grupların içindeki
+      # yüzler dahil): [nokta, normal]
+      def self.world_plane(face, tr)
+        pts = face.outer_loop.vertices.map { |v| v.position.transform(tr) }
+        n = face.normal.transform(tr)
+        # Ölçeklenmiş gruplarda normal yönünü üç noktadan düzelt
+        a, b, c = pts[0], pts[1], pts[2]
+        if a && b && c
+          v = (b - a).cross(c - a)
+          n = v.dot(n) < 0 ? v.reverse : v if v.valid? && v.length > 1e-9
+        end
+        n.normalize!
+        [X.a(pts[0]), X.a(n)]
+      end
+
+      # Ayna düzlemi olacak yüzü modelde tıklatan araç
+      class PickTool
+        def initialize(opts)
+          @opts = opts
+          @face = nil
+          @tr = nil
+        end
+
+        def activate
+          Sketchup.status_text = 'Ayna düzlemi olacak yüze tıklayın (grupların içindeki yüzler de olur). Esc: vazgeç'
+        end
+
+        def deactivate(view)
+          view.invalidate
+        end
+
+        def resume(_view)
+          activate
+        end
+
+        def pick(x, y, view)
+          ph = view.pick_helper
+          ph.do_pick(x, y)
+          @face = nil
+          @tr = nil
+          ph.count.times do |i|
+            path = ph.path_at(i)
+            next unless path && path.last.is_a?(Sketchup::Face)
+            @face = path.last
+            @tr = ph.transformation_at(i)
+            break
+          end
+          view.invalidate
+        end
+
+        def onMouseMove(_flags, x, y, view)
+          pick(x, y, view)
+        end
+
+        def onLButtonDown(_flags, x, y, view)
+          pick(x, y, view)
+          return UI.beep unless @face
+          plane = Mirror.world_plane(@face, @tr)
+          Sketchup.active_model.select_tool(nil)
+          GD::Tools.later { Mirror.run(@opts.merge(plane: plane)) }
+        end
+
+        def onKeyDown(key, _repeat, _flags, _view)
+          Sketchup.active_model.select_tool(nil) if key == 27
+        end
+
+        def onCancel(_reason, _view)
+          Sketchup.active_model.select_tool(nil)
+        end
+
+        def draw(view)
+          return unless @face && @face.valid?
+          pts = @face.outer_loop.vertices.map { |v| v.position.transform(@tr) }
+          view.drawing_color = Sketchup::Color.new(255, 120, 0, 90)
+          m = @face.mesh(0)
+          m.polygons.each do |poly|
+            view.draw(GL_POLYGON, poly.map { |i| m.point_at(i.abs).transform(@tr) })
+          end
+          view.line_width = 3
+          view.drawing_color = Sketchup::Color.new(255, 120, 0)
+          view.draw(GL_LINE_LOOP, pts)
         end
       end
 
@@ -108,6 +196,7 @@ module GD
         opt = lambda { |id, v, label, cur| "<option value=\"#{v}\"#{cur == v ? ' selected' : ''}>#{label}</option>" }
         axes = ''
         axes += opt.call('axis', 'sel', 'Seçili düzlem', st[:axis]) if s[:plane]
+        axes += opt.call('axis', 'pick', 'Yüzey seç (modelde tıkla)', st[:axis])
         axes += opt.call('axis', 'x', 'Kırmızıya (X) dik', st[:axis])
         axes += opt.call('axis', 'y', 'Yeşile (Y) dik', st[:axis])
         axes += opt.call('axis', 'z', 'Maviye (Z) dik', st[:axis])
@@ -132,6 +221,7 @@ module GD
 <body>
   <div class="info">#{h.call(info)}</div>
   <label class="row"><span>Düzlem</span><select id="axis" onchange="upd()">#{axes}</select></label>
+  <div class="info" id="hint">Uygula'ya bastıktan sonra modelde ayna düzlemi olacak yüze tıklayın (grupların içindeki yüzler de olur).</div>
   <label class="row" id="posrow"><span>Konum</span><select id="pos">#{pos}</select></label>
   <label class="row"><span>Kopya oluştur</span><input type="checkbox" id="copy"#{st[:copy] ? ' checked' : ''} onchange="upd()"></label>
   <label class="row" id="mrow"><span>Orijinalle birleştir</span><input type="checkbox" id="merge"#{st[:merge] ? ' checked' : ''}></label>
@@ -143,7 +233,9 @@ module GD
 <script>
   var sent = false;
   function upd() {
-    document.getElementById('posrow').style.display = document.getElementById('axis').value === 'sel' ? 'none' : 'flex';
+    var ax = document.getElementById('axis').value;
+    document.getElementById('posrow').style.display = ax === 'sel' || ax === 'pick' ? 'none' : 'flex';
+    document.getElementById('hint').style.display = ax === 'pick' ? 'block' : 'none';
     document.getElementById('mrow').style.display = document.getElementById('copy').checked ? 'flex' : 'none';
   }
   upd();
@@ -161,18 +253,22 @@ module GD
 </body></html>
         HTML
         dlg = UI::HtmlDialog.new(dialog_title: 'GD Tools — Mirror', preferences_key: 'GD_Tools_MirrorDialog',
-                                 scrollable: false, resizable: false, width: 400, height: 320,
+                                 scrollable: false, resizable: false, width: 400, height: 360,
                                  style: UI::HtmlDialog::STYLE_DIALOG)
         dlg.set_html(html)
         dlg.add_action_callback('cancel') { |_c| dlg.close }
         dlg.add_action_callback('ok') do |_c, json|
           d = JSON.parse(json.to_s)
-          opts = { axis: %w[sel x y z].include?(d['axis']) ? d['axis'] : 'x',
+          opts = { axis: %w[sel pick x y z].include?(d['axis']) ? d['axis'] : 'x',
                    pos: %w[min mid max].include?(d['pos']) ? d['pos'] : 'max',
                    copy: d['copy'] ? true : false, merge: d['merge'] ? true : false }
           opts.each { |k, v| Sketchup.write_default(PREF, k.to_s, v) unless k == :axis && v == 'sel' }
           dlg.close
-          GD::Tools.later { run(opts) }
+          if opts[:axis] == 'pick'
+            GD::Tools.later { Sketchup.active_model.select_tool(PickTool.new(opts)) }
+          else
+            GD::Tools.later { run(opts) }
+          end
         end
         dlg.center
         dlg.show

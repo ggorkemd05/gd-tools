@@ -19,7 +19,10 @@ module GD
           axis: Sketchup.read_default(PREF, 'axis', 'x').to_s,
           count: Sketchup.read_default(PREF, 'count', 4).to_i,
           spacing: Sketchup.read_default(PREF, 'spacing', 100.mm.to_f).to_f,
-          angle: Sketchup.read_default(PREF, 'angle', 360.0).to_f
+          angle: Sketchup.read_default(PREF, 'angle', 360.0).to_f,
+          mode: Sketchup.read_default(PREF, 'mode', 'pitch').to_s,
+          gap: Sketchup.read_default(PREF, 'gap', 0.0).to_f,
+          rev: Sketchup.read_default(PREF, 'rev', false) ? true : false
         }
       end
 
@@ -28,6 +31,10 @@ module GD
         s = X.split_selection(sel, false)
         return 'Çoğaltılacak nesne yok (yalnızca eksen çizgisi seçilmiş).' if s[:objs].empty? && s[:loose].empty?
         s
+      end
+
+      def self.corners(items)
+        items.flat_map { |e| b = e.bounds; (0..7).map { |i| X.a(b.corner(i)) } }
       end
 
       # Dönüşümler (orijinal hariç)
@@ -43,7 +50,11 @@ module GD
         if o[:kind] == 'circular'
           XC.circular(c, u, o[:angle], o[:count])
         else
-          XC.linear(u, o[:spacing], o[:count])
+          step = o[:spacing]
+          # Boşluk: nesnenin bu yöndeki boyu + aradaki boşluk
+          step += XC.extent(corners(s[:objs] + s[:loose]), u) if o[:mode] == 'gap'
+          step = -step if o[:rev]
+          XC.linear(u, step, o[:count])
         end
       end
 
@@ -85,6 +96,7 @@ module GD
         axes += opt.call('sel', 'Seçili çizgi', st[:axis]) if s[:axis]
         axes += opt.call('x', 'Kırmızı (X)', st[:axis]) + opt.call('y', 'Yeşil (Y)', st[:axis]) + opt.call('z', 'Mavi (Z)', st[:axis])
         kinds = opt.call('linear', 'Doğrusal', st[:kind]) + opt.call('circular', 'Dairesel', st[:kind])
+        modes = opt.call('pitch', 'Aralık (aynı noktadan aynı noktaya)', st[:mode]) + opt.call('gap', 'Boşluk (nesneler arası)', st[:mode])
         html = <<-HTML
 <!DOCTYPE html>
 <html><head><meta charset="utf-8">
@@ -107,7 +119,10 @@ module GD
   <label class="row"><span>Tür</span><select id="kind" onchange="upd()">#{kinds}</select></label>
   <label class="row"><span id="axl">Yön</span><select id="axis">#{axes}</select></label>
   <label class="row"><span>Adet (orijinal dahil)</span><input type="text" id="count" value="#{st[:count]}"></label>
+  <label class="row" id="mrow"><span>Ölçü</span><select id="mode" onchange="upd()" style="width:200px">#{modes}</select></label>
   <label class="row" id="srow"><span>Aralık</span><input type="text" id="spacing" value="#{h.call(st[:spacing].to_l.to_s)}"></label>
+  <label class="row" id="grow"><span>Boşluk (0 = bitişik)</span><input type="text" id="gap" value="#{h.call(st[:gap].to_l.to_s)}"></label>
+  <label class="row" id="rrow"><span>Ters yön</span><input type="checkbox" id="rev"#{st[:rev] ? ' checked' : ''}></label>
   <label class="row" id="arow"><span>Toplam açı (derece)</span><input type="text" id="angle" value="#{st[:angle].round(3)}"></label>
   <div class="err" id="err"></div>
   <div class="btns">
@@ -119,7 +134,10 @@ module GD
   var sent = false;
   function upd() {
     var c = document.getElementById('kind').value === 'circular';
-    document.getElementById('srow').style.display = c ? 'none' : 'flex';
+    var gp = document.getElementById('mode').value === 'gap';
+    ['mrow', 'rrow'].forEach(function (id) { document.getElementById(id).style.display = c ? 'none' : 'flex'; });
+    document.getElementById('srow').style.display = c || gp ? 'none' : 'flex';
+    document.getElementById('grow').style.display = c || !gp ? 'none' : 'flex';
     document.getElementById('arow').style.display = c ? 'flex' : 'none';
     document.getElementById('axl').textContent = c ? 'Dönme ekseni' : 'Yön';
   }
@@ -128,7 +146,8 @@ module GD
     if (sent) return;
     sent = true;
     var g = function (id) { return document.getElementById(id).value; };
-    sketchup.ok(JSON.stringify({ kind: g('kind'), axis: g('axis'), count: g('count'), spacing: g('spacing'), angle: g('angle') }));
+    sketchup.ok(JSON.stringify({ kind: g('kind'), axis: g('axis'), count: g('count'), spacing: g('spacing'), angle: g('angle'),
+      mode: g('mode'), gap: g('gap'), rev: document.getElementById('rev').checked }));
   }
   function showError(m) { sent = false; document.getElementById('err').textContent = m; }
   document.addEventListener('keydown', function (e) {
@@ -139,7 +158,7 @@ module GD
 </body></html>
         HTML
         dlg = UI::HtmlDialog.new(dialog_title: 'GD Tools — Pattern', preferences_key: 'GD_Tools_PatternDialog',
-                                 scrollable: false, resizable: false, width: 380, height: 360,
+                                 scrollable: false, resizable: false, width: 400, height: 420,
                                  style: UI::HtmlDialog::STYLE_DIALOG)
         dlg.set_html(html)
         dlg.add_action_callback('cancel') { |_c| dlg.close }
@@ -147,18 +166,22 @@ module GD
           d = JSON.parse(json.to_s)
           kind = d['kind'] == 'circular' ? 'circular' : 'linear'
           count = d['count'].to_s.to_i
-          sp = GD::Tools.parse_length(d['spacing'])
+          mode = d['mode'] == 'gap' ? 'gap' : 'pitch'
+          sp = GD::Tools.parse_length(mode == 'gap' ? d['gap'] : d['spacing'])
           ang = d['angle'].to_s.tr(',', '.').to_f
           err = if count < 2 || count > 1000 then 'Adet 2 ile 1000 arasında olmalı.'
-                elsif kind == 'linear' && (sp.nil? || sp.zero?) then 'Aralık okunamadı. Örnek: 50 cm (eksi değer ters yöne)'
+                elsif kind == 'linear' && mode == 'pitch' && (sp.nil? || sp.zero?) then 'Aralık okunamadı. Örnek: 50 cm (eksi değer ters yöne)'
+                elsif kind == 'linear' && mode == 'gap' && sp.nil? then 'Boşluk okunamadı. Örnek: 5 cm (0 = bitişik)'
                 elsif kind == 'circular' && (ang <= 0 || ang > 360) then 'Açı 0 ile 360 arasında olmalı.'
                 end
           if err
             dlg.execute_script("showError(#{err.to_json})")
           else
             o = { kind: kind, axis: %w[sel x y z].include?(d['axis']) ? d['axis'] : 'x', count: count,
-                  spacing: sp.to_f, angle: ang }
-            o.each { |k, v| Sketchup.write_default(PREF, k.to_s, v) unless k == :axis && v == 'sel' }
+                  spacing: sp.to_f, angle: ang, mode: mode, rev: d['rev'] ? true : false }
+            Sketchup.write_default(PREF, mode == 'gap' ? 'gap' : 'spacing', sp.to_f) if kind == 'linear'
+            o2 = o.reject { |k, _| k == :spacing }
+            o2.each { |k, v| Sketchup.write_default(PREF, k.to_s, v) unless k == :axis && v == 'sel' }
             dlg.close
             GD::Tools.later { run(o) }
           end

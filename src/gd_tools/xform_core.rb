@@ -65,6 +65,13 @@ module GD
         (1...count).map { |i| translation(d.map { |x| x * spacing * i }) }
       end
 
+      # Noktaların u yönündeki boyu (en uzak iki izdüşüm arası)
+      def extent(points, u)
+        u = norm(u)
+        d = points.map { |p| dot(p, u) }
+        d.max - d.min
+      end
+
       # Dairesel dizi: count kopya (orijinal dahil), toplam açı (derece).
       # 360'ta son kopya ilkine binmesin diye aralık açı/count; değilse açı/(count-1)
       def circular(c, u, total_deg, count)
