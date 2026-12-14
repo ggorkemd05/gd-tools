@@ -1,6 +1,6 @@
 {
-  "version": "2.11.2",
-  "rbz": "dist/releases/GDTools-2.11.2.rbz",
-  "size": 118422,
-  "notes": "Yüzey Oluştur: oluşturulan yüzler artık yukarı bakıyor (ters çıkmıyor); var olan yüzlere dokunulmuyor."
+  "version": "2.12.0",
+  "rbz": "dist/releases/GDTools-2.12.0.rbz",
+  "size": 122667,
+  "notes": "Yeni araç: Stretch by Area — alan içindeki noktaları taşıyıp çizgi ve yüzleri uzatır; grupların / bileşenlerin içinden geçer."
 }

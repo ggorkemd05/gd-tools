@@ -16,6 +16,7 @@ SketchUp için araç seti. Menü: **Extensions → GD Tools** (sağ tık menüs�
 | Offset face (yüzü ötele) | Seçili yüzleri normal yönünde öteler; komşu yüzler kendi düzleminde kalır (eğimler korunur, yeni duvar eklenmez) |
 | Mirror (ayna) | Seçimi X / Y / Z eksenine dik, seçili düz yüze ya da modelde tıklanan herhangi bir yüze (grupların içindekiler dahil) göre aynalar; kopya ya da taşı, istenirse orijinalle tek katıya birleştirir |
 | Pattern (çoğalt) | Doğrusal (aralıkla ya da nesneler arası boşlukla; 0 = bitişik) ya da dairesel (açıyla) dizi; yön / eksen X, Y, Z ya da seçili çizgi |
+| Stretch by Area (alanla uzat) | Ekranda sürükleyerek dikdörtgen ya da tıklayarak çokgen alan çiz; içindeki noktalar iki nokta arası ya da yazılan mesafe / x;y;z kadar taşınır, çizgi ve yüzler uzar (AutoCAD STRETCH). Tamamen içerideki gruplar taşınır, alanı kesenlerin içi uzatılır; ok tuşlarıyla eksen kilidi |
 | 3D baskı → 3MF olarak dışa aktar | Her grup / bileşen ayrı nesne, milimetre; Bambu Studio vb. dilimleyicilerde doğrudan açılır |
 | 3D baskı → Baskıya hazırlık kontrolü | Açık kenar, iç yüz / çoklu kenar, ters yüz, hacim, ölçü ve 256 mm tablaya sığma; ters yüzleri tek tıkla düzeltir |
 | Boolean: Çıkar / Birleştir / Kesişim | Nesnelerin katı (solid) olması gerekmez: açık, delik, iç yüzeyli ya da ters yüzlü nesnelerde de çalışır. Çıkarmada kesilen yerde kapak yüzeyleri oluşur, birleştirmede içeride kalan yüzeyler silinir |
