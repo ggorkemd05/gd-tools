@@ -1,6 +1,6 @@
 {
   "version": "2.11.0",
   "rbz": "dist/releases/GDTools-2.11.0.rbz",
-  "size": 116639,
-  "notes": "Beta: Loft, Offset face, Mirror, Pattern, 3MF dışa aktarma, baskıya hazırlık kontrolü (SketchUp'ta test bekliyor)."
+  "size": 116696,
+  "notes": "Yeni araçlar: Loft, Offset face, Mirror, Pattern, 3D baskı → 3MF olarak dışa aktar ve Baskıya hazırlık kontrolü."
 }
