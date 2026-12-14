@@ -119,6 +119,30 @@ module GD
         segs
       end
 
+      # Taşınacak köşeler (dünya koordinatı)
+      def self.moved_points(plan, limit = 20_000)
+        out = []
+        plan[:moves].each do |_ents, vs, tr|
+          vs.each do |v|
+            break if out.length >= limit
+            out << v.position.transform(tr)
+          end
+        end
+        plan[:cps].each { |cp, _e, tr| out << cp.position.transform(tr) }
+        out
+      end
+
+      # Bütün olarak taşınacak grup / bileşenlerin kutu kenarları (dünya)
+      def self.instance_boxes(plan)
+        idx = [[0, 1], [1, 3], [3, 2], [2, 0], [4, 5], [5, 7], [7, 6], [6, 4], [0, 4], [1, 5], [2, 6], [3, 7]]
+        plan[:insts].flat_map do |inst, tr|
+          b = inst.definition.bounds
+          t = tr * inst.transformation
+          c = (0..7).map { |i| b.corner(i).transform(t) }
+          idx.flat_map { |i, j| [c[i], c[j]] }
+        end
+      end
+
       # ------------------------------------------------------------------
       # Araç
       # ------------------------------------------------------------------
@@ -137,6 +161,8 @@ module GD
           @mouse = nil
           @plan = nil
           @segs = []
+          @vpts = []
+          @boxes = []
           @lock = nil
           @p1 = nil
           @p2 = nil
@@ -279,6 +305,9 @@ module GD
             return
           end
           @segs = Stretch.preview_segments(@plan)
+          @vpts = Stretch.moved_points(@plan)
+          @boxes = Stretch.instance_boxes(@plan)
+          @poly = []
           @state = :from
           status
           view.invalidate
@@ -369,7 +398,7 @@ module GD
           elsif @state == :area && @mouse && !@poly.empty?
             pts += [Geom::Point3d.new(@mouse[0], @mouse[1], 0)]
           end
-          if pts.length > 1
+          if @state == :area && pts.length > 1
             view.drawing_color = col
             view.line_width = 2
             view.line_stipple = '-'
@@ -377,9 +406,28 @@ module GD
             view.line_stipple = ''
           end
           return if @state == :area
-          # Önizleme: taşınan noktalar ve uzayan çizgiler
+          # Seçim: uzayacak çizgiler, taşınacak köşeler ve bütün taşınacak gruplar
           off = @p1 && @p2 ? @p2 - @p1 : nil
-          if off && off.length > 0
+          moving = off && off.length > 0
+          unless moving
+            hi = []
+            @segs.each { |a, _ma, b, _mb| hi << a << b }
+            view.drawing_color = col
+            view.line_width = 3
+            view.draw(GL_LINES, hi) unless hi.empty?
+          end
+          unless @boxes.empty?
+            view.drawing_color = col
+            view.line_width = 2
+            view.line_stipple = '-'
+            view.draw(GL_LINES, moving ? @boxes.map { |q| q.offset(off) } : @boxes)
+            view.line_stipple = ''
+          end
+          unless @vpts.empty?
+            pts = moving ? @vpts.map { |q| q.offset(off) } : @vpts
+            view.draw_points(pts, 8, 2, col)
+          end
+          if moving
             lines = []
             @segs.each do |a, ma, b, mb|
               lines << (ma ? a.offset(off) : a) << (mb ? b.offset(off) : b)
