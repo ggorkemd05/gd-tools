@@ -1,6 +1,6 @@
 {
-  "version": "2.12.0",
-  "rbz": "dist/releases/GDTools-2.12.0.rbz",
-  "size": 122667,
-  "notes": "Yeni araç: Stretch by Area — alan içindeki noktaları taşıyıp çizgi ve yüzleri uzatır; grupların / bileşenlerin içinden geçer."
+  "version": "2.12.1",
+  "rbz": "dist/releases/GDTools-2.12.1.rbz",
+  "size": 123146,
+  "notes": "Stretch by Area: seçimden sonra alan yerine seçilen köşeler / uzayacak çizgiler gösteriliyor; uzatma bitince imleçte çizgi kalmıyor."
 }
