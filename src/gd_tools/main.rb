@@ -582,13 +582,30 @@ module GD
     # ------------------------------------------------------------------
     def self.make_faces(edges)
       count = 0
+      old = {}
+      live(edges).each { |e| e.faces.each { |f| old[f] = true } }
       edges.each_with_index do |edge, i|
         next unless edge.valid?
         next if edge.faces.length >= 2
         count += edge.find_faces.to_i
         Sketchup.status_text = "Yüzey oluşturuluyor: #{i}/#{edges.length}" if i % 500 == 0
       end
+      face_up(edges, old)
       count
+    end
+
+    # Yeni oluşan yüzler yukarı (ön yüzü görünecek şekilde) baksın. SketchUp
+    # yerdeki çizimlerde yüzü aşağı bakar oluşturur. Önceden var olan yüzlere
+    # ve tam dik yüzlere dokunulmaz.
+    def self.face_up(edges, old = {})
+      n = 0
+      live(edges).flat_map(&:faces).uniq.each do |f|
+        next if old[f]
+        next unless f.valid? && f.normal.z < -1e-6
+        f.reverse!
+        n += 1
+      end
+      n
     end
 
     # ------------------------------------------------------------------
@@ -646,6 +663,7 @@ module GD
       make_faces(new_edges) # bölünmeden kalan döngü varsa
       faces = new_edges.flat_map(&:faces).uniq
       faces.each { |f| f.reverse! if f.normal.dot(n) < 0 }
+      face_up(new_edges)
       [faces.length, new_edges]
     end
 
