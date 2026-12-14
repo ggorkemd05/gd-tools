@@ -234,6 +234,11 @@ module GD
         end
 
         def onLButtonUp(_flags, x, y, view)
+          # Uzatmayı bitiren tıklamanın bırakılması yeni alanın ilk noktası sayılmasın
+          if @skip_up
+            @skip_up = false
+            return
+          end
           return unless @state == :area
           if @drag0 && (x - @drag0[0]).abs + (y - @drag0[1]).abs > 6
             x0, y0 = @drag0
@@ -358,6 +363,7 @@ module GD
             vec = Geom::Vector3d.new(dir.x * len, dir.y * len, dir.z * len)
           end
           finish(view, @p1.offset(vec))
+          @skip_up = false
         end
 
         def finish(view, p2)
@@ -372,6 +378,7 @@ module GD
           @op = false
           n = Stretch.plan_size(@plan)
           reset
+          @skip_up = true
           Sketchup.status_text = "Stretch tamamlandı: #{n} öğe #{vec.length.to_l} taşındı. Yeni alan çizebilirsiniz. Ctrl+Z ile geri alınır."
           view.invalidate
         end
