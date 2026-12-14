@@ -46,11 +46,14 @@ SketchUp yeniden başlatılınca etkin olur. Mac ve Windows aynı sürümü bura
 SketchUp tarafı GD Tools'un içinde: **GD Tools → MCP sunucusu (Claude) → Başlat**.
 Her açılışta kendiliğinden başlasın istersen **Açılışta otomatik başlat**'ı işaretle.
 
-Claude tarafındaki ayar değişmedi (`claude_desktop_config.json`):
+Claude tarafındaki ayar (`claude_desktop_config.json`). `sketchup-mcp` paketi eski MCP kütüphanesiyle yazıldığı için iki `--with` sabitlemesi gerekli; yoksa yeni sürümlerle açılmıyor. Windows'ta `uvx` yerine tam yolu yazın (`C:\\Users\\<kullanıcı>\\.local\\bin\\uvx.exe`):
 
 ```json
 "mcpServers": {
-  "sketchup": { "command": "uvx", "args": ["sketchup-mcp"] }
+  "GDTools_mcp": {
+    "command": "uvx",
+    "args": ["--with", "mcp<1.12", "--with", "pydantic<2.12", "sketchup-mcp"]
+  }
 }
 ```
 
