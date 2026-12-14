@@ -1,6 +1,6 @@
 {
-  "version": "2.11.1",
-  "rbz": "dist/releases/GDTools-2.11.1.rbz",
-  "size": 118259,
-  "notes": "Pattern: nesneler arası boşluk seçeneği (0 = bitişik) ve ters yön. Mirror: ayna düzlemi için modelde istediğin yüze tıklayabilirsin."
+  "version": "2.11.2",
+  "rbz": "dist/releases/GDTools-2.11.2.rbz",
+  "size": 118422,
+  "notes": "Yüzey Oluştur: oluşturulan yüzler artık yukarı bakıyor (ters çıkmıyor); var olan yüzlere dokunulmuyor."
 }
