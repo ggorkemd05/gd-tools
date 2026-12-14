@@ -137,7 +137,13 @@ module GD
         path = UI.savepanel('3MF olarak dışa aktar', dir, "#{base}.3mf")
         return unless path
         path += '.3mf' unless path.downcase.end_with?('.3mf')
-        n = MC.write_3mf(path, objs.map { |name, tris, _| [name, tris] })
+        # Kapalı ama içe dönük nesnelerin üçgenlerini dosyada dışa çevir
+        out = objs.map do |name, tris, _|
+          r = MC.analyze(tris)
+          tris = tris.map(&:reverse) if r[:watertight] && r[:volume] < 0
+          [name, tris]
+        end
+        n = MC.write_3mf(path, out)
         lines, issues, = report(objs)
         msg = "#{n} nesne 3MF olarak kaydedildi (milimetre):\n#{path}\n\n#{lines.join("\n")}"
         msg += "\n\nUyarı: #{issues} nesnede sorun var; dilimleyici onarmaya çalışır ama sonuç bozuk olabilir. Baskıya hazırlık kontrolüyle düzeltebilirsiniz." if issues > 0
