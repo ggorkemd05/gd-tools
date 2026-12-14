@@ -14,8 +14,8 @@ SketchUp için araç seti. Menü: **Extensions → GD Tools** (sağ tık menüs�
 | Sweep (yol boyunca katı) | Profil yüzeyini bir yol (tek çizgi, eğri, kırık çizgi ya da kapalı döngü) boyunca süpürüp katı grup yapar. Revolve'da birden fazla çizgi seçilirse kendiliğinden Sweep yapılır |
 | Loft (profiller arası geçiş) | İki ya da daha fazla profil yüzeyi (farklı şekil ve köşe sayısında olabilir, kare → daire gibi) arasında geçiş katısı; 3+ profilde yumuşak geçiş |
 | Offset face (yüzü ötele) | Seçili yüzleri normal yönünde öteler; komşu yüzler kendi düzleminde kalır (eğimler korunur, yeni duvar eklenmez) |
-| Mirror (ayna) | Seçimi X / Y / Z eksenine dik ya da seçili düz yüze göre aynalar; kopya ya da taşı, istenirse orijinalle tek katıya birleştirir |
-| Pattern (çoğalt) | Doğrusal (aralıkla) ya da dairesel (açıyla) dizi; yön / eksen X, Y, Z ya da seçili çizgi |
+| Mirror (ayna) | Seçimi X / Y / Z eksenine dik, seçili düz yüze ya da modelde tıklanan herhangi bir yüze (grupların içindekiler dahil) göre aynalar; kopya ya da taşı, istenirse orijinalle tek katıya birleştirir |
+| Pattern (çoğalt) | Doğrusal (aralıkla ya da nesneler arası boşlukla; 0 = bitişik) ya da dairesel (açıyla) dizi; yön / eksen X, Y, Z ya da seçili çizgi |
 | 3D baskı → 3MF olarak dışa aktar | Her grup / bileşen ayrı nesne, milimetre; Bambu Studio vb. dilimleyicilerde doğrudan açılır |
 | 3D baskı → Baskıya hazırlık kontrolü | Açık kenar, iç yüz / çoklu kenar, ters yüz, hacim, ölçü ve 256 mm tablaya sığma; ters yüzleri tek tıkla düzeltir |
 | Boolean: Çıkar / Birleştir / Kesişim | Nesnelerin katı (solid) olması gerekmez: açık, delik, iç yüzeyli ya da ters yüzlü nesnelerde de çalışır. Çıkarmada kesilen yerde kapak yüzeyleri oluşur, birleştirmede içeride kalan yüzeyler silinir |
