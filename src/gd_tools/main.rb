@@ -848,10 +848,47 @@ module GD
       m.add_item('Binaları araziye indir') { Indir.run(:min) }
     end
 
+    # Menü kaydı: SketchUp menüden öğe silmeye izin vermez, üst menü de
+    # yalnızca açılışta kurulur. Eklenen öğeler kaydedilir; güncellemeden
+    # sonra add_tools yeniden çalıştırılıp yalnızca yeni öğeler eklenir.
+    class MenuSync
+      def initialize(menu, seen, first)
+        @m = menu
+        @seen = seen
+        @first = first
+      end
+
+      def add_item(label, &blk)
+        return if @seen.key?(label)
+        @seen[label] = true
+        @m.add_item(label, &blk)
+      end
+
+      def add_submenu(label)
+        h = @seen[label]
+        unless h.is_a?(Hash)
+          h = { menu: @m.add_submenu(label), seen: {} }
+          @seen[label] = h
+        end
+        MenuSync.new(h[:menu], h[:seen], @first)
+      end
+
+      def add_separator
+        @m.add_separator if @first
+      end
+    end
+
+    def self.sync_menu
+      return unless @top_menu
+      add_tools(MenuSync.new(@top_menu, @menu_seen, false))
+    end
+
     unless file_loaded?(__FILE__)
       # Her araç ayrı bir seçenek: Extensions > GD Tools
       top = UI.menu('Extensions').add_submenu('GD Tools')
-      add_tools(top)
+      @top_menu = top
+      @menu_seen = {}
+      add_tools(MenuSync.new(top, @menu_seen, true))
       top.add_separator
       mcp = top.add_submenu('MCP sunucusu (Claude)')
       i_start = mcp.add_item('Başlat') { MCP.start(true) }
@@ -866,11 +903,24 @@ module GD
       top.set_validation_proc(auto_item) { Updater.auto? ? MF_CHECKED : MF_UNCHECKED }
       top.add_item("Sürüm #{GD::Tools::VERSION}") { UI.openURL("https://github.com/#{Updater::REPO}") }
 
+      # Sağ tık menüsü: her zaman (seçim boşken de; ör. Stretch by Area)
       UI.add_context_menu_handler do |cm|
-        GD::Tools.add_tools(cm.add_submenu('GD Tools')) unless Sketchup.active_model.selection.empty?
+        GD::Tools.add_tools(cm.add_submenu('GD Tools'))
       end
+      @ctx_always = true
 
       file_loaded(__FILE__)
+    else
+      # Güncellemeyle yeniden yüklendi: yeni araçları üst menüye ekle
+      sync_menu
+      # Eski sürümün sağ tık menüsü yalnızca seçim varken açılıyordu; seçim
+      # boşken de görünsün diye bir kez ek işleyici kaydet
+      unless @ctx_always
+        UI.add_context_menu_handler do |cm|
+          GD::Tools.add_tools(cm.add_submenu('GD Tools')) if Sketchup.active_model.selection.empty?
+        end
+        @ctx_always = true
+      end
     end
 
   end
